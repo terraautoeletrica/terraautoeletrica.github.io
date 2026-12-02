@@ -32,6 +32,7 @@
     .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
     label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
     input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; margin-bottom: 12px; }
     button.btn { background: #0284c7; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
@@ -43,18 +44,34 @@
     button.btn-amber:hover { background: #b45309; }
     button.btn-cobrar { background: #0f766e; }
     button.btn-cobrar:hover { background: #115e59; }
+    button.btn-danger { background: #dc2626; }
+    button.btn-danger:hover { background: #b91c1c; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e2e8f0; }
     .badge { padding: 4px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; display: inline-block; }
     .b-agendado { background: #e0f2fe; color: #0369a1; }
     .b-aguardando { background: #fef3c7; color: #b45309; }
     .b-aprovada { background: #dcfce7; color: #15803d; }
+    .b-vencido { background: #fee2e2; color: #b91c1c; }
+    .b-hoje { background: #ffedd5; color: #c2410c; }
+    .b-avencer { background: #e0f2fe; color: #0369a1; }
+    .resumo-box { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; background: #f8fafc; }
+    .resumo-box small { color: #64748b; font-weight: 600; display: block; }
+    .resumo-box strong { font-size: 1.15rem; margin-top: 4px; display: block; }
+    .alerta-banner { display: none; background: #fef2f2; border: 1px solid #fecaca; border-left: 5px solid #dc2626; color: #7f1d1d; border-radius: 10px; padding: 14px 16px; margin-bottom: 18px; }
+    .alerta-banner-acoes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
     .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); align-items: center; justify-content: center; padding: 20px; z-index: 1000; }
     .modal { background: #fff; border-radius: 12px; max-width: 650px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 24px; }
     .hist-item { background: #f8fafc; border-left: 4px solid #0284c7; padding: 10px 12px; border-radius: 6px; margin-bottom: 8px; font-size: 0.88rem; }
     .acoes-os { display: flex; gap: 6px; flex-wrap: wrap; }
     .aviso-info { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; font-size: 0.83rem; color: #475569; margin-bottom: 14px; }
     .rodape-sistema { text-align: center; font-size: 0.8rem; color: #64748b; padding: 14px 12px; margin-top: auto; }
+    @media (max-width: 860px) {
+      .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .app { flex-direction: column; }
+      .sidebar { width: 100%; }
+      .main { padding: 18px; }
+    }
   </style>
 </head>
 <body>
@@ -80,6 +97,7 @@
       <button class="nav-btn active" onclick="trocarAba('agenda', this)">📅 Agenda de Serviços</button>
       <button class="nav-btn" onclick="trocarAba('os', this)">🔧 Ordens de Serviço</button>
       <button class="nav-btn" onclick="trocarAba('clientes', this)">🚗 Clientes & Veículos</button>
+      <button class="nav-btn" onclick="trocarAba('pagamentos', this)">💰 Pagamentos Agendados</button>
       <div style="margin-top:auto">
         <button class="nav-btn" style="color:#fca5a5" onclick="sair()">Sair</button>
       </div>
@@ -87,6 +105,16 @@
 
     <main class="main">
       <div class="content-wrap">
+        <!-- BANNER DE ALERTA DE PAGAMENTOS VENCIDOS / VENCENDO HOJE -->
+        <div id="alertaPagamentosBanner" class="alerta-banner">
+          <strong id="alertaPagamentosTitulo">Atenção com pagamentos da oficina</strong>
+          <div id="alertaPagamentosDetalhe" style="margin-top:4px;font-size:0.9rem"></div>
+          <div class="alerta-banner-acoes">
+            <button class="btn btn-danger" style="padding:7px 12px;font-size:0.84rem" onclick="irParaPagamentosPendentes()">Ver Pagamentos Agora</button>
+            <button class="btn" style="padding:7px 12px;font-size:0.84rem;background:#64748b" onclick="dispensarBannerPagamentos()">Ocultar aviso</button>
+          </div>
+        </div>
+
         <!-- ABA 1: AGENDA -->
         <section id="tab-agenda">
           <h1>Agenda de Serviços — Terra Auto Elétrica</h1>
@@ -185,17 +213,124 @@
             </table>
           </div>
         </section>
+
+        <!-- ABA 4: PAGAMENTOS AGENDADOS -->
+        <section id="tab-pagamentos" style="display:none">
+          <h1>Pagamentos Agendados — Terra Auto Elétrica</h1>
+
+          <div class="card">
+            <div class="grid-4">
+              <div class="resumo-box">
+                <small>Vencidos (Atrasados)</small>
+                <strong id="resumoVencidos" style="color:#b91c1c">R$ 0,00 (0)</strong>
+              </div>
+              <div class="resumo-box">
+                <small>Vencem Hoje</small>
+                <strong id="resumoHoje" style="color:#c2410c">R$ 0,00 (0)</strong>
+              </div>
+              <div class="resumo-box">
+                <small>A Vencer (Pendentes)</small>
+                <strong id="resumoAVencer" style="color:#0369a1">R$ 0,00 (0)</strong>
+              </div>
+              <div class="resumo-box">
+                <small>Pagos</small>
+                <strong id="resumoPagos" style="color:#15803d">R$ 0,00 (0)</strong>
+              </div>
+            </div>
+
+            <h3>Agendar Novo Pagamento da Oficina</h3>
+            <div class="grid-3">
+              <div>
+                <label>Fornecedor / Descrição do Pagamento</label>
+                <input type="text" id="pgDescricao" placeholder="Ex: Distribuidora de peças / Energia / Aluguel" />
+              </div>
+              <div>
+                <label>Categoria</label>
+                <select id="pgCategoria">
+                  <option value="Peças / Fornecedores">Peças / Fornecedores</option>
+                  <option value="Contas Fixas">Contas Fixas (Água / Luz / Internet)</option>
+                  <option value="Impostos / Taxas">Impostos / Taxas</option>
+                  <option value="Ferramentas / Manutenção">Ferramentas / Manutenção</option>
+                  <option value="Outros">Outros</option>
+                </select>
+              </div>
+              <div>
+                <label>Valor (R$)</label>
+                <input type="number" step="0.01" id="pgValor" placeholder="Ex: 420.00" />
+              </div>
+            </div>
+
+            <div class="grid-3">
+              <div>
+                <label>Data do 1º Vencimento</label>
+                <input type="date" id="pgVencimento" />
+              </div>
+              <div>
+                <label>Parcelas (meses)</label>
+                <input type="number" min="1" max="60" id="pgParcelas" value="1" />
+              </div>
+              <div>
+                <label>Observação (opcional)</label>
+                <input type="text" id="pgObs" placeholder="Ex: Boleto banco / PIX combinado" />
+              </div>
+            </div>
+
+            <button class="btn btn-green" onclick="salvarPagamentoAgendado()">Salvar Pagamento Agendado</button>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+              <h3 style="margin:0">Lista de Pagamentos Agendados</h3>
+              <div style="display:flex;gap:8px;align-items:center">
+                <label for="filtroPagamentos" style="margin:0">Mostrar:</label>
+                <select id="filtroPagamentos" style="width:auto;margin:0" onchange="renderPagamentos()">
+                  <option value="pendentes">Pendentes (Vencidos, Hoje e A Vencer)</option>
+                  <option value="urgentes">Apenas Vencidos e Vencendo Hoje</option>
+                  <option value="pagos">Pagos</option>
+                  <option value="todos">Todos</option>
+                </select>
+              </div>
+            </div>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>Vencimento</th>
+                  <th>Descrição / Observação</th>
+                  <th>Categoria</th>
+                  <th>Valor</th>
+                  <th>Situação</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="listaPagamentos"></tbody>
+            </table>
+          </div>
+        </section>
       </div>
 
       <footer class="rodape-sistema">
-        Sistema desenvolvido por Sistema Terra de Comunicação — Todos os direitos reservados.
+        Sistema desenvolvido por Ednaldo Terra — Todos os direitos reservados.
       </footer>
     </main>
   </div>
 
   <footer id="loginFooter" class="rodape-sistema">
-    Sistema desenvolvido por Sistema Terra de Comunicação — Todos os direitos reservados.
+    Sistema desenvolvido por Ednaldo Terra — Todos os direitos reservados.
   </footer>
+
+  <!-- MODAL ALERTA INICIAL DE PAGAMENTOS -->
+  <div id="modalAlertaPagamentos" class="modal-bg" onclick="if(event.target===this) fecharModalAlertaPagamentos()">
+    <div class="modal">
+      <h3 style="margin-top:0;color:#b91c1c">⚠️ Alerta de Pagamentos da Oficina</h3>
+      <p id="modalAlertaResumo" style="font-size:0.95rem;color:#334155"></p>
+      <div id="modalAlertaLista"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+        <button class="btn btn-danger" onclick="fecharModalAlertaPagamentos(); irParaPagamentosPendentes();">Abrir Pagamentos Agendados</button>
+        <button class="btn" style="background:#64748b" onclick="fecharModalAlertaPagamentos()">Fechar Aviso</button>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL EDITAR CLIENTE E VEÍCULO -->
   <div id="modalEditarCliente" class="modal-bg" onclick="if(event.target===this) fecharModalCliente()">
@@ -287,6 +422,8 @@
 
     const CHAVE_AGENDA_OCULTA = "terraos_agenda_ocultos";
     let clientesCache = [];
+    let pagamentosCache = [];
+    let alertaInicialExibido = false;
     let osAtualModal = null;
     let osEditandoId = null;
     let clienteEditandoId = null;
@@ -334,6 +471,7 @@
       await carregarClientes();
       await carregarAgenda();
       await carregarOS();
+      await carregarPagamentos(true);
     }
 
     supabaseClient.auth.getSession().then(({ data }) => {
@@ -341,11 +479,270 @@
     });
 
     function trocarAba(aba, btn) {
-      ["agenda", "os", "clientes"].forEach(t => {
+      ["agenda", "os", "clientes", "pagamentos"].forEach(t => {
         document.getElementById("tab-" + t).style.display = t === aba ? "block" : "none";
       });
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-      if (btn) btn.classList.add("active");
+      if (btn) {
+        btn.classList.add("active");
+      } else {
+        const mapaIdx = { agenda: 0, os: 1, clientes: 2, pagamentos: 3 };
+        const navs = document.querySelectorAll(".nav-btn");
+        if (mapaIdx[aba] !== undefined && navs[mapaIdx[aba]]) {
+          navs[mapaIdx[aba]].classList.add("active");
+        }
+      }
+    }
+
+    function irParaPagamentosPendentes() {
+      document.getElementById("filtroPagamentos").value = "urgentes";
+      renderPagamentos();
+      trocarAba("pagamentos");
+    }
+
+    function dispensarBannerPagamentos() {
+      document.getElementById("alertaPagamentosBanner").style.display = "none";
+    }
+
+    function fecharModalAlertaPagamentos() {
+      document.getElementById("modalAlertaPagamentos").style.display = "none";
+    }
+
+    function obterDataHojeIso() {
+      const agora = new Date();
+      const ano = agora.getFullYear();
+      const mes = String(agora.getMonth() + 1).padStart(2, "0");
+      const dia = String(agora.getDate()).padStart(2, "0");
+      return `${ano}-${mes}-${dia}`;
+    }
+
+    function formatarDataIsoBR(dataIso) {
+      if (!dataIso) return "-";
+      const partes = String(dataIso).split("T")[0].split("-");
+      if (partes.length !== 3) return dataIso;
+      return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    }
+
+    function adicionarMesesDataIso(dataIso, mesesAdd) {
+      const partes = String(dataIso).split("-").map(Number);
+      const anoBase = partes[0];
+      const mesIdxBase = (partes[1] || 1) - 1;
+      const diaBase = partes[2] || 1;
+
+      const alvoMesTotal = mesIdxBase + mesesAdd;
+      const anoAlvo = anoBase + Math.floor(alvoMesTotal / 12);
+      const mesIdxAlvo = ((alvoMesTotal % 12) + 12) % 12;
+      const ultimoDiaMesAlvo = new Date(anoAlvo, mesIdxAlvo + 1, 0).getDate();
+      const diaFinal = Math.min(diaBase, ultimoDiaMesAlvo);
+
+      return `${anoAlvo}-${String(mesIdxAlvo + 1).padStart(2, "0")}-${String(diaFinal).padStart(2, "0")}`;
+    }
+
+    function classificarPagamento(pg, hojeIso) {
+      if (pg.status === "Pago") {
+        return { chave: "pago", rotulo: "Pago", classeBadge: "b-aprovada" };
+      }
+      const venc = String(pg.data_vencimento || "").split("T")[0];
+      if (venc < hojeIso) {
+        return { chave: "vencido", rotulo: "Vencido", classeBadge: "b-vencido" };
+      }
+      if (venc === hojeIso) {
+        return { chave: "hoje", rotulo: "Vence Hoje", classeBadge: "b-hoje" };
+      }
+      return { chave: "avencer", rotulo: "A Vencer", classeBadge: "b-avencer" };
+    }
+
+    async function salvarPagamentoAgendado() {
+      const descricao = document.getElementById("pgDescricao").value.trim();
+      const categoria = document.getElementById("pgCategoria").value;
+      const valor = parseFloat(document.getElementById("pgValor").value || "0");
+      const dataVencimento = document.getElementById("pgVencimento").value;
+      const parcelas = Math.max(1, Math.min(60, parseInt(document.getElementById("pgParcelas").value || "1", 10)));
+      const observacao = document.getElementById("pgObs").value.trim();
+
+      if (!descricao || !dataVencimento || !(valor > 0)) {
+        return alert("Informe a descrição, um valor maior que zero e a data de vencimento.");
+      }
+
+      const linhas = [];
+      for (let i = 0; i < parcelas; i++) {
+        linhas.push({
+          descricao,
+          categoria,
+          valor,
+          data_vencimento: adicionarMesesDataIso(dataVencimento, i),
+          parcela_info: parcelas > 1 ? `Parcela ${i + 1}/${parcelas}` : "À vista / Único",
+          observacao: observacao || null,
+          status: "Pendente"
+        });
+      }
+
+      const { error } = await supabaseClient.from("pagamentos_agendados").insert(linhas);
+      if (error) {
+        return alert("Erro ao salvar pagamento: " + error.message);
+      }
+
+      document.getElementById("pgDescricao").value = "";
+      document.getElementById("pgValor").value = "";
+      document.getElementById("pgVencimento").value = "";
+      document.getElementById("pgParcelas").value = "1";
+      document.getElementById("pgObs").value = "";
+
+      await carregarPagamentos(false);
+      alert(parcelas > 1 ? `${parcelas} parcelas agendadas com sucesso!` : "Pagamento agendado com sucesso!");
+    }
+
+    async function carregarPagamentos(permitirModalInicial = false) {
+      const { data, error } = await supabaseClient
+        .from("pagamentos_agendados")
+        .select("*")
+        .order("data_vencimento", { ascending: true });
+
+      if (error) {
+        console.error("Erro ao carregar pagamentos:", error.message);
+        return;
+      }
+
+      pagamentosCache = data || [];
+      renderPagamentos();
+      atualizarAlertasVencimento(permitirModalInicial);
+    }
+
+    function renderPagamentos() {
+      const hojeIso = obterDataHojeIso();
+      const filtro = document.getElementById("filtroPagamentos")?.value || "pendentes";
+
+      let totVencidos = 0, qtdVencidos = 0;
+      let totHoje = 0, qtdHoje = 0;
+      let totAVencer = 0, qtdAVencer = 0;
+      let totPagos = 0, qtdPagos = 0;
+
+      const enriquecidos = pagamentosCache.map(pg => {
+        const info = classificarPagamento(pg, hojeIso);
+        const val = Number(pg.valor || 0);
+        if (info.chave === "vencido") { totVencidos += val; qtdVencidos++; }
+        else if (info.chave === "hoje") { totHoje += val; qtdHoje++; }
+        else if (info.chave === "avencer") { totAVencer += val; qtdAVencer++; }
+        else if (info.chave === "pago") { totPagos += val; qtdPagos++; }
+        return { pg, info };
+      });
+
+      document.getElementById("resumoVencidos").textContent = `R$ ${totVencidos.toFixed(2)} (${qtdVencidos})`;
+      document.getElementById("resumoHoje").textContent = `R$ ${totHoje.toFixed(2)} (${qtdHoje})`;
+      document.getElementById("resumoAVencer").textContent = `R$ ${totAVencer.toFixed(2)} (${qtdAVencer})`;
+      document.getElementById("resumoPagos").textContent = `R$ ${totPagos.toFixed(2)} (${qtdPagos})`;
+
+      const filtrados = enriquecidos.filter(({ info }) => {
+        if (filtro === "pendentes") return info.chave !== "pago";
+        if (filtro === "urgentes") return info.chave === "vencido" || info.chave === "hoje";
+        if (filtro === "pagos") return info.chave === "pago";
+        return true;
+      });
+
+      const tbody = document.getElementById("listaPagamentos");
+      if (!filtrados.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="color:#64748b">Nenhum pagamento encontrado neste filtro.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtrados.map(({ pg, info }) => {
+        const detalheParc = pg.parcela_info ? ` <small style="color:#64748b">(${pg.parcela_info})</small>` : "";
+        const detalheObs = pg.observacao ? `<br><small style="color:#64748b">${pg.observacao}</small>` : "";
+        const detalhePago = pg.status === "Pago" && pg.pago_em
+          ? `<br><small style="color:#15803d">Pago em ${new Date(pg.pago_em).toLocaleDateString("pt-BR")}</small>`
+          : "";
+
+        return `
+          <tr>
+            <td><strong>${formatarDataIsoBR(pg.data_vencimento)}</strong></td>
+            <td><strong>${pg.descricao}</strong>${detalheParc}${detalheObs}${detalhePago}</td>
+            <td>${pg.categoria || "-"}</td>
+            <td><strong>R$ ${Number(pg.valor || 0).toFixed(2)}</strong></td>
+            <td><span class="badge ${info.classeBadge}">${info.rotulo}</span></td>
+            <td>
+              <div class="acoes-os">
+                ${
+                  pg.status !== "Pago"
+                    ? `<button class="btn btn-green" style="padding:6px 10px;font-size:0.82rem" onclick="marcarPagamentoComoPago('${pg.id}')">Marcar Pago</button>`
+                    : ""
+                }
+                <button class="btn btn-danger" style="padding:6px 10px;font-size:0.82rem" onclick="excluirPagamento('${pg.id}')">Excluir</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function atualizarAlertasVencimento(permitirModalInicial = false) {
+      const hojeIso = obterDataHojeIso();
+      const urgentes = pagamentosCache.filter(pg => {
+        if (pg.status === "Pago") return false;
+        const venc = String(pg.data_vencimento || "").split("T")[0];
+        return venc <= hojeIso;
+      });
+
+      const banner = document.getElementById("alertaPagamentosBanner");
+      if (!urgentes.length) {
+        banner.style.display = "none";
+        return;
+      }
+
+      const vencidos = urgentes.filter(pg => String(pg.data_vencimento || "").split("T")[0] < hojeIso);
+      const hoje = urgentes.filter(pg => String(pg.data_vencimento || "").split("T")[0] === hojeIso);
+      const totalUrgente = urgentes.reduce((acc, item) => acc + Number(item.valor || 0), 0);
+
+      const partes = [];
+      if (vencidos.length) partes.push(`${vencidos.length} vencido(s)`);
+      if (hoje.length) partes.push(`${hoje.length} vencendo hoje`);
+
+      document.getElementById("alertaPagamentosTitulo").textContent =
+        `⚠️ Você tem ${partes.join(" e ")} na oficina (Total: R$ ${totalUrgente.toFixed(2)})`;
+      document.getElementById("alertaPagamentosDetalhe").textContent =
+        urgentes.slice(0, 4).map(u => `• ${u.descricao} (${formatarDataIsoBR(u.data_vencimento)} — R$ ${Number(u.valor || 0).toFixed(2)})`).join("   ");
+
+      banner.style.display = "block";
+
+      if (permitirModalInicial && !alertaInicialExibido) {
+        alertaInicialExibido = true;
+        document.getElementById("modalAlertaResumo").textContent =
+          `Ao abrir o sistema, foram encontrados ${partes.join(" e ")} somando R$ ${totalUrgente.toFixed(2)}:`;
+        document.getElementById("modalAlertaLista").innerHTML = urgentes.map(u => {
+          const isHoje = String(u.data_vencimento || "").split("T")[0] === hojeIso;
+          return `
+            <div class="hist-item" style="border-left-color:${isHoje ? "#ea580c" : "#dc2626"}">
+              <strong>${isHoje ? "VENCE HOJE" : "ATRASADO"}</strong> — ${formatarDataIsoBR(u.data_vencimento)}<br/>
+              <strong>${u.descricao}</strong> — R$ ${Number(u.valor || 0).toFixed(2)}
+            </div>
+          `;
+        }).join("");
+        document.getElementById("modalAlertaPagamentos").style.display = "flex";
+      }
+    }
+
+    async function marcarPagamentoComoPago(pgId) {
+      const { error } = await supabaseClient
+        .from("pagamentos_agendados")
+        .update({ status: "Pago", pago_em: new Date().toISOString() })
+        .eq("id", pgId);
+
+      if (error) {
+        return alert("Erro ao dar baixa no pagamento: " + error.message);
+      }
+      await carregarPagamentos(false);
+    }
+
+    async function excluirPagamento(pgId) {
+      if (!confirm("Deseja realmente excluir este lançamento de pagamento?")) return;
+      const { error } = await supabaseClient
+        .from("pagamentos_agendados")
+        .delete()
+        .eq("id", pgId);
+
+      if (error) {
+        return alert("Erro ao excluir pagamento: " + error.message);
+      }
+      await carregarPagamentos(false);
     }
 
     async function salvarClienteVeiculo() {
@@ -880,7 +1277,7 @@
             <div class="total">Valor Total: R$ ${Number(os.valor_total || 0).toFixed(2)}</div>
           </div>
           <div class="rodape-pdf">
-            Sistema desenvolvido por Sistema Terra de Comunicação — Todos os direitos reservados.
+            Sistema desenvolvido por Ednaldo Terra — Todos os direitos reservados.
           </div>
         </body>
         </html>
