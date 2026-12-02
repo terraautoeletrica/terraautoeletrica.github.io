@@ -18,16 +18,17 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #f1f5f9; color: #0f172a; }
-    .login-box { max-width: 380px; margin: 80px auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; min-height: 100vh; display: flex; flex-direction: column; }
+    .login-box { max-width: 380px; margin: 80px auto 24px; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,.08); width: calc(100% - 32px); }
     .login-logo { display: block; max-height: 76px; max-width: 100%; margin: 0 auto 14px; background: #0f172a; padding: 10px 16px; border-radius: 10px; object-fit: contain; }
-    .app { display: none; min-height: 100vh; }
+    .app { display: none; min-height: 100vh; flex: 1; }
     .sidebar { width: 240px; background: #0f172a; color: #fff; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
     .sidebar img.logo { max-height: 68px; max-width: 100%; object-fit: contain; margin-bottom: 4px; border-radius: 6px; }
     .sidebar h2 { font-size: 1.05rem; margin: 0 0 12px; color: #facc15; line-height: 1.3; }
     .nav-btn { background: transparent; color: #cbd5e1; border: none; text-align: left; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; }
     .nav-btn.active, .nav-btn:hover { background: #1e293b; color: #fff; }
-    .main { flex: 1; padding: 24px 32px; max-width: 1300px; }
+    .main { flex: 1; padding: 24px 32px; max-width: 1300px; display: flex; flex-direction: column; }
+    .content-wrap { flex: 1; }
     .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
@@ -40,6 +41,8 @@
     button.btn-green:hover { background: #15803d; }
     button.btn-amber { background: #d97706; }
     button.btn-amber:hover { background: #b45309; }
+    button.btn-cobrar { background: #0f766e; }
+    button.btn-cobrar:hover { background: #115e59; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e2e8f0; }
     .badge { padding: 4px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; display: inline-block; }
@@ -51,6 +54,7 @@
     .hist-item { background: #f8fafc; border-left: 4px solid #0284c7; padding: 10px 12px; border-radius: 6px; margin-bottom: 8px; font-size: 0.88rem; }
     .acoes-os { display: flex; gap: 6px; flex-wrap: wrap; }
     .aviso-info { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; font-size: 0.83rem; color: #475569; margin-bottom: 14px; }
+    .rodape-sistema { text-align: center; font-size: 0.8rem; color: #64748b; padding: 14px 12px; margin-top: auto; }
   </style>
 </head>
 <body>
@@ -82,106 +86,116 @@
     </aside>
 
     <main class="main">
-      <!-- ABA 1: AGENDA -->
-      <section id="tab-agenda">
-        <h1>Agenda de Serviços — Terra Auto Elétrica</h1>
-        <div class="card">
-          <h3>Novo Agendamento</h3>
-          <div class="grid-3">
-            <div>
-              <label>Veículo / Cliente</label>
-              <select id="agVeiculo"></select>
+      <div class="content-wrap">
+        <!-- ABA 1: AGENDA -->
+        <section id="tab-agenda">
+          <h1>Agenda de Serviços — Terra Auto Elétrica</h1>
+          <div class="card">
+            <h3>Novo Agendamento</h3>
+            <div class="grid-3">
+              <div>
+                <label>Veículo / Cliente</label>
+                <select id="agVeiculo"></select>
+              </div>
+              <div>
+                <label>Data e Hora</label>
+                <input type="datetime-local" id="agDataHora" />
+              </div>
+              <div>
+                <label>Serviço Previsto</label>
+                <input type="text" id="agServico" placeholder="Ex: Revisão alternador / bateria" />
+              </div>
             </div>
-            <div>
-              <label>Data e Hora</label>
-              <input type="datetime-local" id="agDataHora" />
+            <label>Observações do Gerente</label>
+            <input type="text" id="agObs" placeholder="Ex: Cliente traz peça / Prioridade manhã" />
+            <button class="btn" onclick="salvarAgendamento()">Salvar na Agenda</button>
+          </div>
+
+          <div class="card">
+            <h3>Serviços Agendados</h3>
+            <table>
+              <thead>
+                <tr><th>Data/Hora</th><th>Placa / Veículo</th><th>Cliente</th><th>Serviço</th><th>Status</th><th>Ação</th></tr>
+              </thead>
+              <tbody id="listaAgenda"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ABA 2: ORDENS DE SERVIÇO -->
+        <section id="tab-os" style="display:none">
+          <h1>Ordens de Serviço — Terra Auto Elétrica</h1>
+          <div class="card">
+            <h3>Emitir Nova Ordem de Serviço</h3>
+            <div class="grid-2">
+              <div>
+                <label>Veículo / Cliente</label>
+                <select id="osVeiculo"></select>
+              </div>
+              <div>
+                <label>Valor Total (R$)</label>
+                <input type="number" step="0.01" id="osValor" placeholder="Ex: 350.00" />
+              </div>
             </div>
-            <div>
-              <label>Serviço Previsto</label>
-              <input type="text" id="agServico" placeholder="Ex: Revisão alternador / bateria" />
+            <label>Defeito Relatado / Diagnóstico</label>
+            <textarea id="osDefeito" rows="2" placeholder="Ex: Carro sem carga no alternador, luz da bateria acesa no painel."></textarea>
+            <label>Peças e Mão de Obra Detalhados</label>
+            <textarea id="osItens" rows="2" placeholder="Ex: Reparo placa de diodos + rolamentos (R$ 190,00) | Mão de obra revisão alternador (R$ 160,00)"></textarea>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn" onclick="criarOS(false)">Salvar OS (Revisar Antes)</button>
+              <button class="btn btn-green" onclick="criarOS(true)">Salvar e Enviar WhatsApp</button>
             </div>
           </div>
-          <label>Observações do Gerente</label>
-          <input type="text" id="agObs" placeholder="Ex: Cliente traz peça / Prioridade manhã" />
-          <button class="btn" onclick="salvarAgendamento()">Salvar na Agenda</button>
-        </div>
 
-        <div class="card">
-          <h3>Serviços Agendados</h3>
-          <table>
-            <thead>
-              <tr><th>Data/Hora</th><th>Placa / Veículo</th><th>Cliente</th><th>Serviço</th><th>Status</th><th>Ação</th></tr>
-            </thead>
-            <tbody id="listaAgenda"></tbody>
-          </table>
-        </div>
-      </section>
+          <div class="card">
+            <h3>Ordens de Serviço Emitidas</h3>
+            <table>
+              <thead>
+                <tr><th>Nº OS</th><th>Veículo / Cliente</th><th>Valor</th><th>Status</th><th>Ações / WhatsApp</th><th>Histórico</th></tr>
+              </thead>
+              <tbody id="listaOS"></tbody>
+            </table>
+          </div>
+        </section>
 
-      <!-- ABA 2: ORDENS DE SERVIÇO -->
-      <section id="tab-os" style="display:none">
-        <h1>Ordens de Serviço — Terra Auto Elétrica</h1>
-        <div class="card">
-          <h3>Emitir Nova Ordem de Serviço</h3>
-          <div class="grid-2">
-            <div>
-              <label>Veículo / Cliente</label>
-              <select id="osVeiculo"></select>
+        <!-- ABA 3: CLIENTES & VEÍCULOS -->
+        <section id="tab-clientes" style="display:none">
+          <h1>Clientes & Veículos — Terra Auto Elétrica</h1>
+          <div class="card" id="cardCadastroCliente">
+            <h3 id="tituloFormCliente">Cadastrar Cliente e Veículo</h3>
+            <div class="grid-3">
+              <div><label>Nome do Cliente</label><input type="text" id="clNome" placeholder="Ex: João da Silva" /></div>
+              <div><label>WhatsApp (com DDD)</label><input type="text" id="clFone" placeholder="Ex: 43999998888" /></div>
+              <div><label>Placa do Veículo</label><input type="text" id="clPlaca" placeholder="Ex: ABC1D23" style="text-transform:uppercase" /></div>
+              <div><label>Modelo / Marca</label><input type="text" id="clModelo" placeholder="Ex: Fiat Strada 1.4" /></div>
+              <div><label>Ano</label><input type="text" id="clAno" placeholder="Ex: 2018" /></div>
+              <div><label>KM Atual</label><input type="text" id="clKm" placeholder="Ex: 112.400" /></div>
             </div>
-            <div>
-              <label>Valor Total (R$)</label>
-              <input type="number" step="0.01" id="osValor" placeholder="Ex: 350.00" />
-            </div>
+            <button class="btn" onclick="salvarClienteVeiculo()">Cadastrar Cliente e Veículo</button>
           </div>
-          <label>Defeito Relatado / Diagnóstico</label>
-          <textarea id="osDefeito" rows="2" placeholder="Ex: Carro sem carga no alternador, luz da bateria acesa no painel."></textarea>
-          <label>Peças e Mão de Obra Detalhados</label>
-          <textarea id="osItens" rows="2" placeholder="Ex: Reparo placa de diodos + rolamentos (R$ 190,00) | Mão de obra revisão alternador (R$ 160,00)"></textarea>
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <button class="btn" onclick="criarOS(false)">Salvar OS (Revisar Antes)</button>
-            <button class="btn btn-green" onclick="criarOS(true)">Salvar e Enviar WhatsApp</button>
+
+          <div class="card">
+            <label>Buscar por Placa ou Cliente</label>
+            <input type="text" id="buscaPlaca" placeholder="Digite a placa ou nome para filtrar..." oninput="renderClientes()" />
+            <table>
+              <thead>
+                <tr><th>Placa</th><th>Veículo</th><th>Cliente</th><th>WhatsApp</th><th>KM</th><th>Ações</th></tr>
+              </thead>
+              <tbody id="listaClientes"></tbody>
+            </table>
           </div>
-        </div>
+        </section>
+      </div>
 
-        <div class="card">
-          <h3>Ordens de Serviço Emitidas</h3>
-          <table>
-            <thead>
-              <tr><th>Nº OS</th><th>Veículo / Cliente</th><th>Valor</th><th>Status</th><th>Ações / WhatsApp</th><th>Histórico</th></tr>
-            </thead>
-            <tbody id="listaOS"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- ABA 3: CLIENTES & VEÍCULOS -->
-      <section id="tab-clientes" style="display:none">
-        <h1>Clientes & Veículos — Terra Auto Elétrica</h1>
-        <div class="card" id="cardCadastroCliente">
-          <h3 id="tituloFormCliente">Cadastrar Cliente e Veículo</h3>
-          <div class="grid-3">
-            <div><label>Nome do Cliente</label><input type="text" id="clNome" placeholder="Ex: João da Silva" /></div>
-            <div><label>WhatsApp (com DDD)</label><input type="text" id="clFone" placeholder="Ex: 43999998888" /></div>
-            <div><label>Placa do Veículo</label><input type="text" id="clPlaca" placeholder="Ex: ABC1D23" style="text-transform:uppercase" /></div>
-            <div><label>Modelo / Marca</label><input type="text" id="clModelo" placeholder="Ex: Fiat Strada 1.4" /></div>
-            <div><label>Ano</label><input type="text" id="clAno" placeholder="Ex: 2018" /></div>
-            <div><label>KM Atual</label><input type="text" id="clKm" placeholder="Ex: 112.400" /></div>
-          </div>
-          <button class="btn" onclick="salvarClienteVeiculo()">Cadastrar Cliente e Veículo</button>
-        </div>
-
-        <div class="card">
-          <label>Buscar por Placa ou Cliente</label>
-          <input type="text" id="buscaPlaca" placeholder="Digite a placa ou nome para filtrar..." oninput="renderClientes()" />
-          <table>
-            <thead>
-              <tr><th>Placa</th><th>Veículo</th><th>Cliente</th><th>WhatsApp</th><th>KM</th><th>Ações</th></tr>
-            </thead>
-            <tbody id="listaClientes"></tbody>
-          </table>
-        </div>
-      </section>
+      <footer class="rodape-sistema">
+        Sistema desenvolvido por Ednaldo Terra — Todos os direitos reservados.
+      </footer>
     </main>
   </div>
+
+  <footer id="loginFooter" class="rodape-sistema">
+    Sistema desenvolvido por Ednaldo Terra — Todos os direitos reservados.
+  </footer>
 
   <!-- MODAL EDITAR CLIENTE E VEÍCULO -->
   <div id="modalEditarCliente" class="modal-bg" onclick="if(event.target===this) fecharModalCliente()">
@@ -314,6 +328,8 @@
 
     async function iniciarApp() {
       document.getElementById("loginScreen").style.display = "none";
+      const loginFooter = document.getElementById("loginFooter");
+      if (loginFooter) loginFooter.style.display = "none";
       document.getElementById("appScreen").style.display = "flex";
       await carregarClientes();
       await carregarAgenda();
@@ -584,6 +600,11 @@
                   onclick="abrirEdicaoOS('${os.id}')"
                 >${isAprovada ? "Bloqueada" : "Editar"}</button>
                 <button class="btn btn-green" style="padding:6px 10px;font-size:0.82rem" onclick="enviarWhatsAppOS('${os.id}')">Enviar WhatsApp</button>
+                ${
+                  !isAprovada
+                    ? `<button class="btn btn-cobrar" style="padding:6px 10px;font-size:0.82rem" title="Lembrar cliente de aprovar no link para validar a garantia" onclick="cobrarAprovacaoOS('${os.id}')">Cobrar Aprovação</button>`
+                    : ""
+                }
               </div>
             </td>
             <td>
@@ -686,26 +707,52 @@
       }
     }
 
+    function montarLinkAprovacao(os) {
+      const paginaAtualSemQuery = window.location.href.split("?")[0];
+      const baseUrl = paginaAtualSemQuery.substring(0, paginaAtualSemQuery.lastIndexOf("/") + 1);
+      return `${baseUrl}aprovacao.html?token=${os.token_publico}`;
+    }
+
+    function formatarFoneBR(foneRaw) {
+      const foneLimpo = (foneRaw || "").replace(/\D/g, "");
+      return foneLimpo.startsWith("55") ? foneLimpo : "55" + foneLimpo;
+    }
+
     async function enviarWhatsAppOS(osId) {
       const os = (window.osListaCache || []).find(item => item.id === osId);
       if (!os) return;
       const v = os.clientes_veiculos || {};
-      const paginaAtualSemQuery = window.location.href.split("?")[0];
-      const baseUrl = paginaAtualSemQuery.substring(0, paginaAtualSemQuery.lastIndexOf("/") + 1);
-      const linkAprovacao = `${baseUrl}aprovacao.html?token=${os.token_publico}`;
-
-      const foneLimpo = (v.telefone_whatsapp || "").replace(/\D/g, "");
-      const fone = foneLimpo.startsWith("55") ? foneLimpo : "55" + foneLimpo;
+      const linkAprovacao = montarLinkAprovacao(os);
+      const fone = formatarFoneBR(v.telefone_whatsapp);
 
       const texto = `Olá *${v.nome_cliente}*! Segue a *Ordem de Serviço #${os.numero_os}* da *Terra Auto Elétrica* para o veículo *${v.modelo_veiculo}* (Placa: *${v.placa}*).\n\n` +
         `*Serviço/Diagnóstico:* ${os.descricao_defeito}\n` +
         `*Valor Total:* R$ ${Number(os.valor_total || 0).toFixed(2)}\n\n` +
-        `Para conferir os detalhes e *confirmar a execução do serviço*, acesse o link:\n${linkAprovacao}`;
+        `Para conferir os detalhes, *aprovar o serviço e validar a garantia*, acesse o link:\n${linkAprovacao}`;
 
       await supabaseClient.from("historico_os").insert({
         os_id: os.id,
         tipo_evento: "Envio WhatsApp",
-        mensagem: `Link de aprovação da Terra Auto Elétrica enviado para WhatsApp (${fone}).`
+        mensagem: `Link de aprovação e garantia da Terra Auto Elétrica enviado para WhatsApp (${fone}).`
+      });
+
+      window.open(`https://wa.me/${fone}?text=${encodeURIComponent(texto)}`, "_blank");
+    }
+
+    async function cobrarAprovacaoOS(osId) {
+      const os = (window.osListaCache || []).find(item => item.id === osId);
+      if (!os) return;
+      const v = os.clientes_veiculos || {};
+      const linkAprovacao = montarLinkAprovacao(os);
+      const fone = formatarFoneBR(v.telefone_whatsapp);
+
+      const texto = `Olá *${v.nome_cliente}*! Passando para lembrar sobre a *Ordem de Serviço #${os.numero_os}* da *Terra Auto Elétrica* (*${v.modelo_veiculo}* — Placa *${v.placa}*).\n\n` +
+        `Ainda consta pendente a sua confirmação no sistema. *É necessário clicar no link e aprovar a OS para validar a garantia do serviço:*\n${linkAprovacao}`;
+
+      await supabaseClient.from("historico_os").insert({
+        os_id: os.id,
+        tipo_evento: "Cobrança Aprovação",
+        mensagem: `Lembrete de aprovação e validação de garantia enviado para WhatsApp (${fone}).`
       });
 
       window.open(`https://wa.me/${fone}?text=${encodeURIComponent(texto)}`, "_blank");
@@ -799,6 +846,7 @@
             .box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
             .box h3 { margin: 0 0 8px; font-size: 0.9rem; text-transform: uppercase; color: #334155; }
             .total { font-size: 1.2rem; font-weight: bold; text-align: right; margin-top: 10px; }
+            .rodape-pdf { text-align: center; font-size: 0.78rem; color: #64748b; margin-top: 24px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
             @media print { .no-print { display: none; } }
           </style>
         </head>
@@ -830,6 +878,9 @@
             <ul>${itensHtml}</ul>
             <div><strong>Forma de pagamento:</strong> ${formaPagto}</div>
             <div class="total">Valor Total: R$ ${Number(os.valor_total || 0).toFixed(2)}</div>
+          </div>
+          <div class="rodape-pdf">
+            Sistema desenvolvido por Ednaldo Terra — Todos os direitos reservados.
           </div>
         </body>
         </html>
