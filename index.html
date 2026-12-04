@@ -167,10 +167,14 @@
           <h1>Ordens de Serviço — Terra Auto Elétrica</h1>
           <div class="card">
             <h3>Emitir Nova Ordem de Serviço</h3>
-            <div class="grid-2">
+            <div class="grid-3">
               <div>
                 <label>Veículo / Cliente</label>
                 <select id="osVeiculo"></select>
+              </div>
+              <div>
+                <label>KM Atual na OS (Dia do Serviço)</label>
+                <input type="text" id="osKm" placeholder="EX: 118.950" />
               </div>
               <div>
                 <label>Valor Total (R$)</label>
@@ -191,7 +195,7 @@
             <h3>Ordens de Serviço Emitidas</h3>
             <table>
               <thead>
-                <tr><th>Nº OS</th><th>Veículo / Cliente</th><th>Valor</th><th>Status</th><th>Ações / WhatsApp</th><th>Histórico</th></tr>
+                <tr><th>Nº OS</th><th>Veículo / Cliente</th><th>KM na OS</th><th>Valor</th><th>Status</th><th>Ações / WhatsApp</th><th>Histórico</th></tr>
               </thead>
               <tbody id="listaOS"></tbody>
             </table>
@@ -209,7 +213,7 @@
               <div><label>Placa do Veículo</label><input type="text" id="clPlaca" placeholder="EX: ABC1D23" /></div>
               <div><label>Modelo / Marca</label><input type="text" id="clModelo" placeholder="EX: FIAT STRADA 1.4" /></div>
               <div><label>Ano</label><input type="text" id="clAno" placeholder="EX: 2018" /></div>
-              <div><label>KM Atual</label><input type="text" id="clKm" placeholder="EX: 112.400" /></div>
+              <div><label>KM Inicial (1º Cadastro)</label><input type="text" id="clKm" placeholder="EX: 112.400" /></div>
             </div>
             <button class="btn" onclick="salvarClienteVeiculo()">Cadastrar Cliente e Veículo</button>
           </div>
@@ -219,7 +223,7 @@
             <input type="text" id="buscaPlaca" placeholder="DIGITE A PLACA OU NOME PARA FILTRAR..." oninput="renderClientes()" />
             <table>
               <thead>
-                <tr><th>Placa</th><th>Veículo</th><th>Cliente</th><th>WhatsApp</th><th>KM</th><th>Ações</th></tr>
+                <tr><th>Placa</th><th>Veículo</th><th>Cliente</th><th>WhatsApp</th><th>KM Inicial</th><th>Ações</th></tr>
               </thead>
               <tbody id="listaClientes"></tbody>
             </table>
@@ -410,7 +414,7 @@
           <input type="text" id="editClAno" />
         </div>
         <div>
-          <label>KM Atual</label>
+          <label>KM Inicial (1º Cadastro)</label>
           <input type="text" id="editClKm" />
         </div>
       </div>
@@ -427,10 +431,14 @@
       <h3 id="modalEditTitulo" style="margin-top:0">Editar Ordem de Serviço</h3>
       <p style="font-size:0.85rem;color:#64748b;margin-top:-6px">Altere os dados antes de encaminhar o link de aprovação pelo WhatsApp.</p>
 
-      <div class="grid-2">
+      <div class="grid-3">
         <div>
           <label>Veículo / Cliente</label>
           <select id="editOsVeiculo"></select>
+        </div>
+        <div>
+          <label>KM Atual na OS</label>
+          <input type="text" id="editOsKm" placeholder="EX: 118.950" />
         </div>
         <div>
           <label>Valor Total (R$)</label>
@@ -1133,6 +1141,7 @@
       const selectVeic = document.getElementById("osVeiculo");
       const veiculo_id = selectVeic.value;
       const agendamento_id = selectVeic.dataset.agendamentoId || null;
+      const km_os = paraCaixaAlta(document.getElementById("osKm").value);
       const valor_total = parseFloat(document.getElementById("osValor").value || "0");
       const descricao_defeito = paraCaixaAlta(document.getElementById("osDefeito").value);
       const itensTexto = paraCaixaAlta(document.getElementById("osItens").value);
@@ -1144,6 +1153,7 @@
         .insert({
           veiculo_id,
           agendamento_id,
+          km_os: km_os || null,
           descricao_defeito,
           itens_json: [{ descricao: itensTexto || descricao_defeito, valor: valor_total }],
           valor_total
@@ -1159,12 +1169,14 @@
         await carregarAgenda();
       }
 
+      const infoKmHist = km_os ? ` | KM na OS: ${km_os}` : "";
       await supabaseClient.from("historico_os").insert({
         os_id: osCriada.id,
         tipo_evento: "Criação OS",
-        mensagem: `OS #${osCriada.numero_os} emitida pela Terra Auto Elétrica. Valor: R$ ${valor_total.toFixed(2)}`
+        mensagem: `OS #${osCriada.numero_os} emitida pela Terra Auto Elétrica.${infoKmHist} Valor: R$ ${valor_total.toFixed(2)}`
       });
 
+      document.getElementById("osKm").value = "";
       document.getElementById("osValor").value = "";
       document.getElementById("osDefeito").value = "";
       document.getElementById("osItens").value = "";
@@ -1180,7 +1192,7 @@
     async function carregarOS() {
       const { data } = await supabaseClient
         .from("ordens_servico")
-        .select("*, clientes_veiculos(nome_cliente, telefone_whatsapp, placa, modelo_veiculo)")
+        .select("*, clientes_veiculos(nome_cliente, telefone_whatsapp, placa, modelo_veiculo, km_atual)")
         .order("criado_em", { ascending: false });
 
       window.osListaCache = data || [];
@@ -1188,10 +1200,14 @@
         const v = os.clientes_veiculos || {};
         const isAprovada = os.status === "Aprovada";
         const badgeClass = isAprovada ? "b-aprovada" : "b-aguardando";
+        const kmExibir = paraCaixaAlta(os.km_os || "");
+        const kmCadastro = paraCaixaAlta(v.km_atual || "");
+        const subKmInicial = kmCadastro ? `<br><small style="color:#64748b">1º Cad: ${kmCadastro}</small>` : "";
         return `
           <tr>
             <td><strong>#${os.numero_os}</strong></td>
             <td><strong>${paraCaixaAlta(v.placa || "")}</strong> - ${paraCaixaAlta(v.modelo_veiculo || "")}<br><small>${paraCaixaAlta(v.nome_cliente || "")}</small></td>
+            <td><strong>${kmExibir || "-"}</strong>${subKmInicial}</td>
             <td>R$ ${Number(os.valor_total || 0).toFixed(2)}</td>
             <td><span class="badge ${badgeClass}">${os.status}</span></td>
             <td>
@@ -1232,6 +1248,7 @@
       osEditandoId = os.id;
       document.getElementById("modalEditTitulo").textContent = `Editar Ordem de Serviço #${os.numero_os}`;
       document.getElementById("editOsVeiculo").value = os.veiculo_id;
+      document.getElementById("editOsKm").value = paraCaixaAlta(os.km_os || "");
       document.getElementById("editOsValor").value = Number(os.valor_total || 0);
       document.getElementById("editOsDefeito").value = paraCaixaAlta(os.descricao_defeito || "");
 
@@ -1255,6 +1272,7 @@
       if (!osEditandoId) return;
 
       const veiculo_id = document.getElementById("editOsVeiculo").value;
+      const km_os = paraCaixaAlta(document.getElementById("editOsKm").value);
       const valor_total = parseFloat(document.getElementById("editOsValor").value || "0");
       const descricao_defeito = paraCaixaAlta(document.getElementById("editOsDefeito").value);
       const itensTexto = paraCaixaAlta(document.getElementById("editOsItens").value);
@@ -1283,6 +1301,7 @@
         .from("ordens_servico")
         .update({
           veiculo_id,
+          km_os: km_os || null,
           descricao_defeito,
           itens_json: [{ descricao: itensTexto || descricao_defeito, valor: valor_total }],
           valor_total
@@ -1293,10 +1312,11 @@
         return alert("Erro ao salvar edição da OS: " + errUpdate.message);
       }
 
+      const infoKmHist = km_os ? ` | KM na OS: ${km_os}` : "";
       await supabaseClient.from("historico_os").insert({
         os_id: osEditandoId,
         tipo_evento: "Edição OS",
-        mensagem: `OS #${osBanco.numero_os} editada pela Terra Auto Elétrica. Novo valor: R$ ${valor_total.toFixed(2)}`
+        mensagem: `OS #${osBanco.numero_os} editada pela Terra Auto Elétrica.${infoKmHist} Novo valor: R$ ${valor_total.toFixed(2)}`
       });
 
       const idParaEnvio = osEditandoId;
@@ -1327,8 +1347,10 @@
       const v = os.clientes_veiculos || {};
       const linkAprovacao = montarLinkAprovacao(os);
       const fone = formatarFoneBR(v.telefone_whatsapp);
+      const linhaKm = os.km_os ? `*KM Registrada:* ${paraCaixaAlta(os.km_os)}\n` : "";
 
       const texto = `Olá *${paraCaixaAlta(v.nome_cliente)}*! Segue a *Ordem de Serviço #${os.numero_os}* da *Terra Auto Elétrica* para o veículo *${paraCaixaAlta(v.modelo_veiculo)}* (Placa: *${paraCaixaAlta(v.placa)}*).\n\n` +
+        linhaKm +
         `*Serviço/Diagnóstico:* ${paraCaixaAlta(os.descricao_defeito)}\n` +
         `*Valor Total:* R$ ${Number(os.valor_total || 0).toFixed(2)}\n\n` +
         `Para conferir os detalhes, *aprovar o serviço e validar a garantia*, acesse o link:\n${linkAprovacao}`;
@@ -1403,6 +1425,7 @@
       if (!os) return;
       const v = os.clientes_veiculos || {};
       const modeloLimpo = paraCaixaAlta(String(v.modelo_veiculo || "").replace(/\s*\[OBS:\s*.*?\]$/, ""));
+      const kmOsTexto = paraCaixaAlta(os.km_os || v.km_atual || "-");
 
       const { data: hist } = await supabaseClient
         .from("historico_os")
@@ -1470,7 +1493,7 @@
           <div class="box">
             <h3>Cliente e Veículo</h3>
             <div><strong>Cliente:</strong> ${paraCaixaAlta(v.nome_cliente || "-")} | <strong>WhatsApp:</strong> ${v.telefone_whatsapp || "-"}</div>
-            <div><strong>Veículo:</strong> ${modeloLimpo || "-"} | <strong>Placa:</strong> ${paraCaixaAlta(v.placa || "-")}</div>
+            <div><strong>Veículo:</strong> ${modeloLimpo || "-"} | <strong>Placa:</strong> ${paraCaixaAlta(v.placa || "-")} | <strong>KM na OS:</strong> ${kmOsTexto}</div>
           </div>
           <div class="box">
             <h3>Diagnóstico / Defeito</h3>
