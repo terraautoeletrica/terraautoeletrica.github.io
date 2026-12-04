@@ -86,7 +86,18 @@
     <input type="email" id="loginEmail" placeholder="gerente@terraautoeletrica.com" />
     <label>Senha</label>
     <input type="password" id="loginPass" placeholder="••••••••" />
-    <button class="btn" style="width:100%" onclick="fazerLogin()">Entrar no Sistema</button>
+    <button type="button" class="btn" style="width:100%" onclick="fazerLogin()">Entrar no Sistema</button>
+    <button type="button" class="btn" style="width:100%;margin-top:8px;background:#475569" onclick="recuperarSenha()">Esqueci minha senha</button>
+
+    <!-- BLOCO EXIBIDO AO RETORNAR PELO LINK DE RECUPERAÇÃO DE SENHA -->
+    <div id="resetPassBox" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0">
+      <label>Nova Senha</label>
+      <input type="password" id="novaSenhaInput" placeholder="Mínimo 6 caracteres" />
+      <label>Confirmar Nova Senha</label>
+      <input type="password" id="confirmarNovaSenhaInput" placeholder="Repita a nova senha" />
+      <button type="button" class="btn btn-green" style="width:100%" onclick="salvarNovaSenha()">Salvar Nova Senha</button>
+    </div>
+
     <p id="loginMsg" style="color:#dc2626;font-size:0.85rem;margin-top:10px"></p>
   </div>
 
@@ -462,10 +473,10 @@
       return String(valor ?? "").trim().toUpperCase();
     }
 
-    // Força caixa alta enquanto o usuário digita nos campos de texto do sistema (mantendo login inalterado)
+    // Força caixa alta enquanto o usuário digita nos campos de texto do sistema (mantendo login e senha inalterados)
     document.addEventListener("input", (event) => {
       const el = event.target;
-      if (!el || el.id === "loginEmail" || el.id === "loginPass") return;
+      if (!el || el.id === "loginEmail" || el.id === "loginPass" || el.id === "novaSenhaInput" || el.id === "confirmarNovaSenhaInput") return;
       const isTexto = (el.tagName === "INPUT" && el.type === "text") || el.tagName === "TEXTAREA";
       if (!isTexto) return;
 
@@ -484,6 +495,7 @@
     let clientesCache = [];
     let pagamentosCache = [];
     let alertaInicialExibido = false;
+    let modoRecuperacaoSenha = false;
     let pagamentoEditandoId = null;
     let osAtualModal = null;
     let osEditandoId = null;
@@ -511,13 +523,89 @@
     async function fazerLogin() {
       const email = document.getElementById("loginEmail").value.trim();
       const password = document.getElementById("loginPass").value;
+      const msgEl = document.getElementById("loginMsg");
       const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
       if (error) {
-        document.getElementById("loginMsg").textContent = "Falha no login: " + error.message;
+        msgEl.style.color = "#dc2626";
+        msgEl.textContent = "Falha no login: " + error.message;
       } else {
+        modoRecuperacaoSenha = false;
         iniciarApp();
       }
     }
+
+    async function recuperarSenha() {
+      const email = document.getElementById("loginEmail").value.trim();
+      const msgEl = document.getElementById("loginMsg");
+      if (!email) {
+        msgEl.style.color = "#dc2626";
+        msgEl.textContent = "Digite o e-mail cadastrado acima para receber o link de recuperação.";
+        return;
+      }
+
+      const redirectTo = window.location.href.split("?")[0].split("#")[0];
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) {
+        msgEl.style.color = "#dc2626";
+        msgEl.textContent = "Erro ao enviar e-mail: " + error.message;
+      } else {
+        msgEl.style.color = "#15803d";
+        msgEl.textContent = "E-mail de recuperação enviado! Abra sua caixa de entrada (ou spam) e clique no link.";
+      }
+    }
+
+    async function salvarNovaSenha() {
+      const password = document.getElementById("novaSenhaInput").value;
+      const confirmacao = document.getElementById("confirmarNovaSenhaInput").value;
+      const msgEl = document.getElementById("loginMsg");
+
+      if (!password || password.length < 6) {
+        msgEl.style.color = "#dc2626";
+        msgEl.textContent = "A nova senha deve ter pelo menos 6 caracteres.";
+        return;
+      }
+
+      if (password !== confirmacao) {
+        msgEl.style.color = "#dc2626";
+        msgEl.textContent = "A confirmação não confere com a nova senha digitada.";
+        return;
+      }
+
+      const { error } = await supabaseClient.auth.updateUser({ password });
+      if (error) {
+        msgEl.style.color = "#dc2626";
+        msgEl.textContent = "Erro ao atualizar senha: " + error.message;
+      } else {
+        modoRecuperacaoSenha = false;
+        document.getElementById("resetPassBox").style.display = "none";
+        document.getElementById("novaSenhaInput").value = "";
+        document.getElementById("confirmarNovaSenhaInput").value = "";
+        if (window.location.hash.includes("type=recovery")) {
+          history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+        msgEl.style.color = "#15803d";
+        msgEl.textContent = "Senha alterada com sucesso! Entrando no sistema...";
+        setTimeout(() => iniciarApp(), 900);
+      }
+    }
+
+    function ativarTelaRecuperacaoSenha() {
+      modoRecuperacaoSenha = true;
+      document.getElementById("loginScreen").style.display = "block";
+      const loginFooter = document.getElementById("loginFooter");
+      if (loginFooter) loginFooter.style.display = "block";
+      document.getElementById("appScreen").style.display = "none";
+      document.getElementById("resetPassBox").style.display = "block";
+      const msgEl = document.getElementById("loginMsg");
+      msgEl.style.color = "#0369a1";
+      msgEl.textContent = "Link validado! Digite e confirme sua nova senha abaixo.";
+    }
+
+    supabaseClient.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        ativarTelaRecuperacaoSenha();
+      }
+    });
 
     async function sair() {
       await supabaseClient.auth.signOut();
@@ -525,6 +613,7 @@
     }
 
     async function iniciarApp() {
+      if (modoRecuperacaoSenha) return;
       document.getElementById("loginScreen").style.display = "none";
       const loginFooter = document.getElementById("loginFooter");
       if (loginFooter) loginFooter.style.display = "none";
@@ -535,9 +624,13 @@
       await carregarPagamentos(true);
     }
 
-    supabaseClient.auth.getSession().then(({ data }) => {
-      if (data.session) iniciarApp();
-    });
+    if (window.location.hash.includes("type=recovery")) {
+      ativarTelaRecuperacaoSenha();
+    } else {
+      supabaseClient.auth.getSession().then(({ data }) => {
+        if (data.session && !modoRecuperacaoSenha) iniciarApp();
+      });
+    }
 
     function trocarAba(aba, btn) {
       ["agenda", "os", "clientes", "pagamentos"].forEach(t => {
