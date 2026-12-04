@@ -35,6 +35,7 @@
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
     label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
     input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; margin-bottom: 12px; }
+    #appScreen input[type="text"], #appScreen textarea, .modal input[type="text"], .modal textarea { text-transform: uppercase; }
     button.btn { background: #0284c7; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
     button.btn:hover { background: #0369a1; }
     button.btn:disabled { background: #94a3b8; cursor: not-allowed; opacity: 0.75; }
@@ -131,11 +132,11 @@
               </div>
               <div>
                 <label>Serviço Previsto</label>
-                <input type="text" id="agServico" placeholder="Ex: Revisão alternador / bateria" />
+                <input type="text" id="agServico" placeholder="EX: REVISÃO ALTERNADOR / BATERIA" />
               </div>
             </div>
             <label>Observações do Gerente</label>
-            <input type="text" id="agObs" placeholder="Ex: Cliente traz peça / Prioridade manhã" />
+            <input type="text" id="agObs" placeholder="EX: CLIENTE TRAZ PEÇA / PRIORIDADE MANHÃ" />
             <button class="btn" onclick="salvarAgendamento()">Salvar na Agenda</button>
           </div>
 
@@ -166,9 +167,9 @@
               </div>
             </div>
             <label>Defeito Relatado / Diagnóstico</label>
-            <textarea id="osDefeito" rows="2" placeholder="Ex: Carro sem carga no alternador, luz da bateria acesa no painel."></textarea>
+            <textarea id="osDefeito" rows="2" placeholder="EX: CARRO SEM CARGA NO ALTERNADOR, LUZ DA BATERIA ACESA NO PAINEL."></textarea>
             <label>Peças e Mão de Obra Detalhados</label>
-            <textarea id="osItens" rows="2" placeholder="Ex: Reparo placa de diodos + rolamentos (R$ 190,00) | Mão de obra revisão alternador (R$ 160,00)"></textarea>
+            <textarea id="osItens" rows="2" placeholder="EX: REPARO PLACA DE DIODOS + ROLAMENTOS (R$ 190,00) | MÃO DE OBRA REVISÃO ALTERNADOR (R$ 160,00)"></textarea>
             <div style="display:flex;gap:10px;flex-wrap:wrap">
               <button class="btn" onclick="criarOS(false)">Salvar OS (Revisar Antes)</button>
               <button class="btn btn-green" onclick="criarOS(true)">Salvar e Enviar WhatsApp</button>
@@ -192,19 +193,19 @@
           <div class="card" id="cardCadastroCliente">
             <h3 id="tituloFormCliente">Cadastrar Cliente e Veículo</h3>
             <div class="grid-3">
-              <div><label>Nome do Cliente</label><input type="text" id="clNome" placeholder="Ex: João da Silva" /></div>
-              <div><label>WhatsApp (com DDD)</label><input type="text" id="clFone" placeholder="Ex: 43999998888" /></div>
-              <div><label>Placa do Veículo</label><input type="text" id="clPlaca" placeholder="Ex: ABC1D23" style="text-transform:uppercase" /></div>
-              <div><label>Modelo / Marca</label><input type="text" id="clModelo" placeholder="Ex: Fiat Strada 1.4" /></div>
-              <div><label>Ano</label><input type="text" id="clAno" placeholder="Ex: 2018" /></div>
-              <div><label>KM Atual</label><input type="text" id="clKm" placeholder="Ex: 112.400" /></div>
+              <div><label>Nome do Cliente</label><input type="text" id="clNome" placeholder="EX: JOÃO DA SILVA" /></div>
+              <div><label>WhatsApp (com DDD)</label><input type="text" id="clFone" placeholder="EX: 43999998888" /></div>
+              <div><label>Placa do Veículo</label><input type="text" id="clPlaca" placeholder="EX: ABC1D23" /></div>
+              <div><label>Modelo / Marca</label><input type="text" id="clModelo" placeholder="EX: FIAT STRADA 1.4" /></div>
+              <div><label>Ano</label><input type="text" id="clAno" placeholder="EX: 2018" /></div>
+              <div><label>KM Atual</label><input type="text" id="clKm" placeholder="EX: 112.400" /></div>
             </div>
             <button class="btn" onclick="salvarClienteVeiculo()">Cadastrar Cliente e Veículo</button>
           </div>
 
           <div class="card">
             <label>Buscar por Placa ou Cliente</label>
-            <input type="text" id="buscaPlaca" placeholder="Digite a placa ou nome para filtrar..." oninput="renderClientes()" />
+            <input type="text" id="buscaPlaca" placeholder="DIGITE A PLACA OU NOME PARA FILTRAR..." oninput="renderClientes()" />
             <table>
               <thead>
                 <tr><th>Placa</th><th>Veículo</th><th>Cliente</th><th>WhatsApp</th><th>KM</th><th>Ações</th></tr>
@@ -242,16 +243,16 @@
             <div class="grid-3">
               <div>
                 <label>Fornecedor / Descrição do Pagamento</label>
-                <input type="text" id="pgDescricao" placeholder="Ex: Distribuidora de peças / Energia / Aluguel" />
+                <input type="text" id="pgDescricao" placeholder="EX: DISTRIBUIDORA DE PEÇAS / ENERGIA / ALUGUEL" />
               </div>
               <div>
                 <label>Categoria</label>
                 <select id="pgCategoria">
-                  <option value="Peças / Fornecedores">Peças / Fornecedores</option>
-                  <option value="Contas Fixas">Contas Fixas (Água / Luz / Internet)</option>
-                  <option value="Impostos / Taxas">Impostos / Taxas</option>
-                  <option value="Ferramentas / Manutenção">Ferramentas / Manutenção</option>
-                  <option value="Outros">Outros</option>
+                  <option value="PEÇAS / FORNECEDORES">PEÇAS / FORNECEDORES</option>
+                  <option value="CONTAS FIXAS">CONTAS FIXAS (ÁGUA / LUZ / INTERNET)</option>
+                  <option value="IMPOSTOS / TAXAS">IMPOSTOS / TAXAS</option>
+                  <option value="FERRAMENTAS / MANUTENÇÃO">FERRAMENTAS / MANUTENÇÃO</option>
+                  <option value="OUTROS">OUTROS</option>
                 </select>
               </div>
               <div>
@@ -271,7 +272,7 @@
               </div>
               <div>
                 <label>Observação (opcional)</label>
-                <input type="text" id="pgObs" placeholder="Ex: Boleto banco / PIX combinado" />
+                <input type="text" id="pgObs" placeholder="EX: BOLETO BANCO / PIX COMBINADO" />
               </div>
             </div>
 
@@ -331,11 +332,11 @@
         <div>
           <label>Categoria</label>
           <select id="editPgCategoria">
-            <option value="Peças / Fornecedores">Peças / Fornecedores</option>
-            <option value="Contas Fixas">Contas Fixas (Água / Luz / Internet)</option>
-            <option value="Impostos / Taxas">Impostos / Taxas</option>
-            <option value="Ferramentas / Manutenção">Ferramentas / Manutenção</option>
-            <option value="Outros">Outros</option>
+            <option value="PEÇAS / FORNECEDORES">PEÇAS / FORNECEDORES</option>
+            <option value="CONTAS FIXAS">CONTAS FIXAS (ÁGUA / LUZ / INTERNET)</option>
+            <option value="IMPOSTOS / TAXAS">IMPOSTOS / TAXAS</option>
+            <option value="FERRAMENTAS / MANUTENÇÃO">FERRAMENTAS / MANUTENÇÃO</option>
+            <option value="OUTROS">OUTROS</option>
           </select>
         </div>
         <div>
@@ -387,7 +388,7 @@
         </div>
         <div>
           <label>Placa do Veículo</label>
-          <input type="text" id="editClPlaca" style="text-transform:uppercase" />
+          <input type="text" id="editClPlaca" />
         </div>
         <div>
           <label>Modelo / Marca</label>
@@ -447,7 +448,7 @@
       <div id="modalHistoricoLista"></div>
       <hr style="margin:16px 0;border:none;border-top:1px solid #e2e8f0" />
       <label>Registrar Nota ou Resposta do Cliente no Histórico</label>
-      <input type="text" id="novaNotaHist" placeholder="Ex: Cliente confirmou por telefone / pedirá peça original" />
+      <input type="text" id="novaNotaHist" placeholder="EX: CLIENTE CONFIRMOU POR TELEFONE / PEDIRÁ PEÇA ORIGINAL" />
       <button class="btn" onclick="adicionarNotaHistorico()">Salvar no Histórico</button>
       <button class="btn" style="background:#64748b;margin-left:8px" onclick="fecharModal()">Fechar</button>
     </div>
@@ -456,6 +457,28 @@
   <script src="./config.js"></script>
   <script>
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+
+    function paraCaixaAlta(valor) {
+      return String(valor ?? "").trim().toUpperCase();
+    }
+
+    // Força caixa alta enquanto o usuário digita nos campos de texto do sistema (mantendo login inalterado)
+    document.addEventListener("input", (event) => {
+      const el = event.target;
+      if (!el || el.id === "loginEmail" || el.id === "loginPass") return;
+      const isTexto = (el.tagName === "INPUT" && el.type === "text") || el.tagName === "TEXTAREA";
+      if (!isTexto) return;
+
+      const inicio = el.selectionStart;
+      const fim = el.selectionEnd;
+      const convertido = el.value.toUpperCase();
+      if (el.value !== convertido) {
+        el.value = convertido;
+        if (inicio !== null && fim !== null) {
+          el.setSelectionRange(inicio, fim);
+        }
+      }
+    });
 
     const CHAVE_AGENDA_OCULTA = "terraos_agenda_ocultos";
     let clientesCache = [];
@@ -591,12 +614,12 @@
     }
 
     async function salvarPagamentoAgendado() {
-      const descricao = document.getElementById("pgDescricao").value.trim();
-      const categoria = document.getElementById("pgCategoria").value;
+      const descricao = paraCaixaAlta(document.getElementById("pgDescricao").value);
+      const categoria = paraCaixaAlta(document.getElementById("pgCategoria").value);
       const valor = parseFloat(document.getElementById("pgValor").value || "0");
       const dataVencimento = document.getElementById("pgVencimento").value;
       const parcelas = Math.max(1, Math.min(60, parseInt(document.getElementById("pgParcelas").value || "1", 10)));
-      const observacao = document.getElementById("pgObs").value.trim();
+      const observacao = paraCaixaAlta(document.getElementById("pgObs").value);
 
       if (!descricao || !dataVencimento || !(valor > 0)) {
         return alert("Informe a descrição, um valor maior que zero e a data de vencimento.");
@@ -609,7 +632,7 @@
           categoria,
           valor,
           data_vencimento: adicionarMesesDataIso(dataVencimento, i),
-          parcela_info: parcelas > 1 ? `Parcela ${i + 1}/${parcelas}` : "À vista / Único",
+          parcela_info: parcelas > 1 ? `PARCELA ${i + 1}/${parcelas}` : "À VISTA / ÚNICO",
           observacao: observacao || null,
           status: "Pendente"
         });
@@ -684,8 +707,8 @@
       }
 
       tbody.innerHTML = filtrados.map(({ pg, info }) => {
-        const detalheParc = pg.parcela_info ? ` <small style="color:#64748b">(${pg.parcela_info})</small>` : "";
-        const detalheObs = pg.observacao ? `<br><small style="color:#64748b">${pg.observacao}</small>` : "";
+        const detalheParc = pg.parcela_info ? ` <small style="color:#64748b">(${paraCaixaAlta(pg.parcela_info)})</small>` : "";
+        const detalheObs = pg.observacao ? `<br><small style="color:#64748b">${paraCaixaAlta(pg.observacao)}</small>` : "";
         const detalhePago = pg.status === "Pago" && pg.pago_em
           ? `<br><small style="color:#15803d">Pago em ${new Date(pg.pago_em).toLocaleDateString("pt-BR")}</small>`
           : "";
@@ -693,8 +716,8 @@
         return `
           <tr>
             <td><strong>${formatarDataIsoBR(pg.data_vencimento)}</strong></td>
-            <td><strong>${pg.descricao}</strong>${detalheParc}${detalheObs}${detalhePago}</td>
-            <td>${pg.categoria || "-"}</td>
+            <td><strong>${paraCaixaAlta(pg.descricao)}</strong>${detalheParc}${detalheObs}${detalhePago}</td>
+            <td>${paraCaixaAlta(pg.categoria || "-")}</td>
             <td><strong>R$ ${Number(pg.valor || 0).toFixed(2)}</strong></td>
             <td><span class="badge ${info.classeBadge}">${info.rotulo}</span></td>
             <td>
@@ -717,11 +740,13 @@
       const pg = pagamentosCache.find(item => String(item.id) === String(pgId));
       if (!pg) return;
       pagamentoEditandoId = pg.id;
-      document.getElementById("editPgDescricao").value = pg.descricao || "";
-      document.getElementById("editPgCategoria").value = pg.categoria || "Peças / Fornecedores";
+      document.getElementById("editPgDescricao").value = paraCaixaAlta(pg.descricao || "");
+      const catVal = paraCaixaAlta(pg.categoria || "PEÇAS / FORNECEDORES");
+      const selectCat = document.getElementById("editPgCategoria");
+      selectCat.value = [...selectCat.options].some(o => o.value === catVal) ? catVal : "PEÇAS / FORNECEDORES";
       document.getElementById("editPgValor").value = Number(pg.valor || 0);
       document.getElementById("editPgVencimento").value = String(pg.data_vencimento || "").split("T")[0];
-      document.getElementById("editPgObs").value = pg.observacao || "";
+      document.getElementById("editPgObs").value = paraCaixaAlta(pg.observacao || "");
       document.getElementById("modalEditarPagamento").style.display = "flex";
     }
 
@@ -732,11 +757,11 @@
 
     async function salvarEdicaoPagamento() {
       if (!pagamentoEditandoId) return;
-      const descricao = document.getElementById("editPgDescricao").value.trim();
-      const categoria = document.getElementById("editPgCategoria").value;
+      const descricao = paraCaixaAlta(document.getElementById("editPgDescricao").value);
+      const categoria = paraCaixaAlta(document.getElementById("editPgCategoria").value);
       const valor = parseFloat(document.getElementById("editPgValor").value || "0");
       const dataVencimento = document.getElementById("editPgVencimento").value;
-      const observacao = document.getElementById("editPgObs").value.trim();
+      const observacao = paraCaixaAlta(document.getElementById("editPgObs").value);
 
       if (!descricao || !dataVencimento || !(valor > 0)) {
         return alert("Informe a descrição, um valor maior que zero e a data de vencimento.");
@@ -787,7 +812,7 @@
       document.getElementById("alertaPagamentosTitulo").textContent =
         `⚠️ Você tem ${partes.join(" e ")} na oficina (Total: R$ ${totalUrgente.toFixed(2)})`;
       document.getElementById("alertaPagamentosDetalhe").textContent =
-        urgentes.slice(0, 4).map(u => `• ${u.descricao} (${formatarDataIsoBR(u.data_vencimento)} — R$ ${Number(u.valor || 0).toFixed(2)})`).join("   ");
+        urgentes.slice(0, 4).map(u => `• ${paraCaixaAlta(u.descricao)} (${formatarDataIsoBR(u.data_vencimento)} — R$ ${Number(u.valor || 0).toFixed(2)})`).join("   ");
 
       banner.style.display = "block";
 
@@ -800,7 +825,7 @@
           return `
             <div class="hist-item" style="border-left-color:${isHoje ? "#ea580c" : "#dc2626"}">
               <strong>${isHoje ? "VENCE HOJE" : "ATRASADO"}</strong> — ${formatarDataIsoBR(u.data_vencimento)}<br/>
-              <strong>${u.descricao}</strong> — R$ ${Number(u.valor || 0).toFixed(2)}
+              <strong>${paraCaixaAlta(u.descricao)}</strong> — R$ ${Number(u.valor || 0).toFixed(2)}
             </div>
           `;
         }).join("");
@@ -835,12 +860,12 @@
 
     async function salvarClienteVeiculo() {
       const payload = {
-        nome_cliente: document.getElementById("clNome").value.trim(),
+        nome_cliente: paraCaixaAlta(document.getElementById("clNome").value),
         telefone_whatsapp: document.getElementById("clFone").value.replace(/\D/g, ""),
-        placa: document.getElementById("clPlaca").value.trim().toUpperCase(),
-        modelo_veiculo: document.getElementById("clModelo").value.trim(),
-        ano: document.getElementById("clAno").value.trim(),
-        km_atual: document.getElementById("clKm").value.trim()
+        placa: paraCaixaAlta(document.getElementById("clPlaca").value),
+        modelo_veiculo: paraCaixaAlta(document.getElementById("clModelo").value),
+        ano: paraCaixaAlta(document.getElementById("clAno").value),
+        km_atual: paraCaixaAlta(document.getElementById("clKm").value)
       };
       if (!payload.nome_cliente || !payload.telefone_whatsapp || !payload.placa || !payload.modelo_veiculo) {
         return alert("Preencha Nome, WhatsApp, Placa e Modelo.");
@@ -857,7 +882,7 @@
       const { data } = await supabaseClient.from("clientes_veiculos").select("*").order("criado_em", { ascending: false });
       clientesCache = data || [];
       renderClientes();
-      const opcoes = clientesCache.map(c => `<option value="${c.id}">${c.placa} - ${c.modelo_veiculo} (${c.nome_cliente})</option>`).join("");
+      const opcoes = clientesCache.map(c => `<option value="${c.id}">${paraCaixaAlta(c.placa)} - ${paraCaixaAlta(c.modelo_veiculo)} (${paraCaixaAlta(c.nome_cliente)})</option>`).join("");
       document.getElementById("agVeiculo").innerHTML = opcoes;
       document.getElementById("osVeiculo").innerHTML = opcoes;
       document.getElementById("editOsVeiculo").innerHTML = opcoes;
@@ -872,11 +897,11 @@
       );
       document.getElementById("listaClientes").innerHTML = filtrados.map(c => `
         <tr>
-          <td><strong>${c.placa}</strong></td>
-          <td>${c.modelo_veiculo} ${c.ano ? "(" + c.ano + ")" : ""}</td>
-          <td>${c.nome_cliente}</td>
+          <td><strong>${paraCaixaAlta(c.placa)}</strong></td>
+          <td>${paraCaixaAlta(c.modelo_veiculo)} ${c.ano ? "(" + paraCaixaAlta(c.ano) + ")" : ""}</td>
+          <td>${paraCaixaAlta(c.nome_cliente)}</td>
           <td>${c.telefone_whatsapp}</td>
-          <td>${c.km_atual || "-"}</td>
+          <td>${paraCaixaAlta(c.km_atual || "-")}</td>
           <td>
             <div class="acoes-os">
               <button class="btn btn-amber" style="padding:6px 10px;font-size:0.82rem" onclick="abrirEdicaoCliente('${c.id}')">Editar</button>
@@ -891,12 +916,12 @@
       const c = clientesCache.find(item => item.id === clienteId);
       if (!c) return;
       clienteEditandoId = c.id;
-      document.getElementById("editClNome").value = c.nome_cliente || "";
+      document.getElementById("editClNome").value = paraCaixaAlta(c.nome_cliente || "");
       document.getElementById("editClFone").value = c.telefone_whatsapp || "";
-      document.getElementById("editClPlaca").value = c.placa || "";
-      document.getElementById("editClModelo").value = c.modelo_veiculo || "";
-      document.getElementById("editClAno").value = c.ano || "";
-      document.getElementById("editClKm").value = c.km_atual || "";
+      document.getElementById("editClPlaca").value = paraCaixaAlta(c.placa || "");
+      document.getElementById("editClModelo").value = paraCaixaAlta(c.modelo_veiculo || "");
+      document.getElementById("editClAno").value = paraCaixaAlta(c.ano || "");
+      document.getElementById("editClKm").value = paraCaixaAlta(c.km_atual || "");
       document.getElementById("modalEditarCliente").style.display = "flex";
     }
 
@@ -908,12 +933,12 @@
     async function salvarEdicaoCliente() {
       if (!clienteEditandoId) return;
       const payload = {
-        nome_cliente: document.getElementById("editClNome").value.trim(),
+        nome_cliente: paraCaixaAlta(document.getElementById("editClNome").value),
         telefone_whatsapp: document.getElementById("editClFone").value.replace(/\D/g, ""),
-        placa: document.getElementById("editClPlaca").value.trim().toUpperCase(),
-        modelo_veiculo: document.getElementById("editClModelo").value.trim(),
-        ano: document.getElementById("editClAno").value.trim(),
-        km_atual: document.getElementById("editClKm").value.trim()
+        placa: paraCaixaAlta(document.getElementById("editClPlaca").value),
+        modelo_veiculo: paraCaixaAlta(document.getElementById("editClModelo").value),
+        ano: paraCaixaAlta(document.getElementById("editClAno").value),
+        km_atual: paraCaixaAlta(document.getElementById("editClKm").value)
       };
 
       if (!payload.nome_cliente || !payload.telefone_whatsapp || !payload.placa || !payload.modelo_veiculo) {
@@ -939,13 +964,13 @@
     function novoVeiculoParaCliente(clienteId) {
       const c = clientesCache.find(item => item.id === clienteId);
       if (!c) return;
-      document.getElementById("clNome").value = c.nome_cliente || "";
+      document.getElementById("clNome").value = paraCaixaAlta(c.nome_cliente || "");
       document.getElementById("clFone").value = c.telefone_whatsapp || "";
       document.getElementById("clPlaca").value = "";
       document.getElementById("clModelo").value = "";
       document.getElementById("clAno").value = "";
       document.getElementById("clKm").value = "";
-      document.getElementById("tituloFormCliente").textContent = `Novo Veículo para ${c.nome_cliente}`;
+      document.getElementById("tituloFormCliente").textContent = `Novo Veículo para ${paraCaixaAlta(c.nome_cliente)}`;
       document.getElementById("cardCadastroCliente").scrollIntoView({ behavior: "smooth" });
       document.getElementById("clPlaca").focus();
     }
@@ -953,8 +978,8 @@
     async function salvarAgendamento() {
       const veiculo_id = document.getElementById("agVeiculo").value;
       const data_hora = document.getElementById("agDataHora").value;
-      const tipo_servico = document.getElementById("agServico").value.trim();
-      const observacao_gerente = document.getElementById("agObs").value.trim();
+      const tipo_servico = paraCaixaAlta(document.getElementById("agServico").value);
+      const observacao_gerente = paraCaixaAlta(document.getElementById("agObs").value);
       if (!veiculo_id || !data_hora || !tipo_servico) return alert("Preencha veículo, data/hora e serviço.");
 
       const { error } = await supabaseClient.from("agendamentos").insert({
@@ -988,13 +1013,13 @@
         return `
           <tr>
             <td>${dt}</td>
-            <td><strong>${v.placa || ""}</strong> - ${v.modelo_veiculo || ""}</td>
-            <td>${v.nome_cliente || ""}</td>
-            <td>${a.tipo_servico}</td>
+            <td><strong>${paraCaixaAlta(v.placa || "")}</strong> - ${paraCaixaAlta(v.modelo_veiculo || "")}</td>
+            <td>${paraCaixaAlta(v.nome_cliente || "")}</td>
+            <td>${paraCaixaAlta(a.tipo_servico)}</td>
             <td><span class="badge b-agendado">${a.status}</span></td>
             <td>
               ${a.status === "Agendado"
-                ? `<button class="btn btn-amber" style="padding:6px 10px;font-size:0.82rem" onclick="converterEmOS('${a.id}', '${a.veiculo_id}', '${a.tipo_servico.replace(/'/g, "")}')">Virar OS</button>`
+                ? `<button class="btn btn-amber" style="padding:6px 10px;font-size:0.82rem" onclick="converterEmOS('${a.id}', '${a.veiculo_id}', '${paraCaixaAlta(a.tipo_servico).replace(/'/g, "")}')">Virar OS</button>`
                 : a.status === "Convertido em OS"
                   ? `<button class="btn" style="padding:6px 10px;font-size:0.82rem;background:#64748b" onclick="ocultarAgendamentoConvertido('${a.id}')">Ocultar</button>`
                   : "-"}
@@ -1007,7 +1032,7 @@
     async function converterEmOS(agId, veiculoId, servico) {
       trocarAba("os", document.querySelectorAll(".nav-btn")[1]);
       document.getElementById("osVeiculo").value = veiculoId;
-      document.getElementById("osDefeito").value = servico;
+      document.getElementById("osDefeito").value = paraCaixaAlta(servico);
       document.getElementById("osVeiculo").dataset.agendamentoId = agId;
     }
 
@@ -1016,8 +1041,8 @@
       const veiculo_id = selectVeic.value;
       const agendamento_id = selectVeic.dataset.agendamentoId || null;
       const valor_total = parseFloat(document.getElementById("osValor").value || "0");
-      const descricao_defeito = document.getElementById("osDefeito").value.trim();
-      const itensTexto = document.getElementById("osItens").value.trim();
+      const descricao_defeito = paraCaixaAlta(document.getElementById("osDefeito").value);
+      const itensTexto = paraCaixaAlta(document.getElementById("osItens").value);
 
       if (!veiculo_id || !descricao_defeito) return alert("Selecione o veículo e informe o defeito/serviço.");
 
@@ -1073,7 +1098,7 @@
         return `
           <tr>
             <td><strong>#${os.numero_os}</strong></td>
-            <td><strong>${v.placa || ""}</strong> - ${v.modelo_veiculo || ""}<br><small>${v.nome_cliente || ""}</small></td>
+            <td><strong>${paraCaixaAlta(v.placa || "")}</strong> - ${paraCaixaAlta(v.modelo_veiculo || "")}<br><small>${paraCaixaAlta(v.nome_cliente || "")}</small></td>
             <td>R$ ${Number(os.valor_total || 0).toFixed(2)}</td>
             <td><span class="badge ${badgeClass}">${os.status}</span></td>
             <td>
@@ -1115,12 +1140,12 @@
       document.getElementById("modalEditTitulo").textContent = `Editar Ordem de Serviço #${os.numero_os}`;
       document.getElementById("editOsVeiculo").value = os.veiculo_id;
       document.getElementById("editOsValor").value = Number(os.valor_total || 0);
-      document.getElementById("editOsDefeito").value = os.descricao_defeito || "";
+      document.getElementById("editOsDefeito").value = paraCaixaAlta(os.descricao_defeito || "");
 
       let itensTexto = "";
       if (Array.isArray(os.itens_json) && os.itens_json.length > 0) {
         itensTexto = os.itens_json
-          .map(it => (typeof it === "string" ? it : (it.descricao || "")))
+          .map(it => (typeof it === "string" ? paraCaixaAlta(it) : paraCaixaAlta(it.descricao || "")))
           .filter(Boolean)
           .join(" | ");
       }
@@ -1138,8 +1163,8 @@
 
       const veiculo_id = document.getElementById("editOsVeiculo").value;
       const valor_total = parseFloat(document.getElementById("editOsValor").value || "0");
-      const descricao_defeito = document.getElementById("editOsDefeito").value.trim();
-      const itensTexto = document.getElementById("editOsItens").value.trim();
+      const descricao_defeito = paraCaixaAlta(document.getElementById("editOsDefeito").value);
+      const itensTexto = paraCaixaAlta(document.getElementById("editOsItens").value);
 
       if (!veiculo_id || !descricao_defeito) {
         return alert("Selecione o veículo e informe o defeito/serviço.");
@@ -1210,8 +1235,8 @@
       const linkAprovacao = montarLinkAprovacao(os);
       const fone = formatarFoneBR(v.telefone_whatsapp);
 
-      const texto = `Olá *${v.nome_cliente}*! Segue a *Ordem de Serviço #${os.numero_os}* da *Terra Auto Elétrica* para o veículo *${v.modelo_veiculo}* (Placa: *${v.placa}*).\n\n` +
-        `*Serviço/Diagnóstico:* ${os.descricao_defeito}\n` +
+      const texto = `Olá *${paraCaixaAlta(v.nome_cliente)}*! Segue a *Ordem de Serviço #${os.numero_os}* da *Terra Auto Elétrica* para o veículo *${paraCaixaAlta(v.modelo_veiculo)}* (Placa: *${paraCaixaAlta(v.placa)}*).\n\n` +
+        `*Serviço/Diagnóstico:* ${paraCaixaAlta(os.descricao_defeito)}\n` +
         `*Valor Total:* R$ ${Number(os.valor_total || 0).toFixed(2)}\n\n` +
         `Para conferir os detalhes, *aprovar o serviço e validar a garantia*, acesse o link:\n${linkAprovacao}`;
 
@@ -1231,7 +1256,7 @@
       const linkAprovacao = montarLinkAprovacao(os);
       const fone = formatarFoneBR(v.telefone_whatsapp);
 
-      const texto = `Olá *${v.nome_cliente}*! Passando para lembrar sobre a *Ordem de Serviço #${os.numero_os}* da *Terra Auto Elétrica* (*${v.modelo_veiculo}* — Placa *${v.placa}*).\n\n` +
+      const texto = `Olá *${paraCaixaAlta(v.nome_cliente)}*! Passando para lembrar sobre a *Ordem de Serviço #${os.numero_os}* da *Terra Auto Elétrica* (*${paraCaixaAlta(v.modelo_veiculo)}* — Placa *${paraCaixaAlta(v.placa)}*).\n\n` +
         `Ainda consta pendente a sua confirmação no sistema. *É necessário clicar no link e aprovar a OS para validar a garantia do serviço:*\n${linkAprovacao}`;
 
       await supabaseClient.from("historico_os").insert({
@@ -1263,7 +1288,7 @@
     }
 
     async function adicionarNotaHistorico() {
-      const msg = document.getElementById("novaNotaHist").value.trim();
+      const msg = paraCaixaAlta(document.getElementById("novaNotaHist").value);
       if (!msg || !osAtualModal) return;
       await supabaseClient.from("historico_os").insert({
         os_id: osAtualModal,
@@ -1284,7 +1309,7 @@
       const os = (window.osListaCache || []).find(item => item.id === osId);
       if (!os) return;
       const v = os.clientes_veiculos || {};
-      const modeloLimpo = String(v.modelo_veiculo || "").replace(/\s*\[OBS:\s*.*?\]$/, "").trim();
+      const modeloLimpo = paraCaixaAlta(String(v.modelo_veiculo || "").replace(/\s*\[OBS:\s*.*?\]$/, ""));
 
       const { data: hist } = await supabaseClient
         .from("historico_os")
@@ -1298,20 +1323,20 @@
         .find(h => String(h.mensagem || "").includes("Forma de pagamento:"));
 
       const formaPagto = regPagto
-        ? String(regPagto.mensagem).split("Forma de pagamento:")[1].split(".")[0].trim()
-        : "A definir";
+        ? paraCaixaAlta(String(regPagto.mensagem).split("Forma de pagamento:")[1].split(".")[0])
+        : "A DEFINIR";
 
       let itensHtml = "";
       if (Array.isArray(os.itens_json) && os.itens_json.length > 0) {
         itensHtml = os.itens_json.map(it => {
-          if (typeof it === "string") return `<li>${it}</li>`;
+          if (typeof it === "string") return `<li>${paraCaixaAlta(it)}</li>`;
           const val = (it.valor !== undefined && it.valor !== null && it.valor !== "")
             ? ` — R$ ${Number(it.valor || 0).toFixed(2)}`
             : "";
-          return `<li>${it.descricao || ""}${val}</li>`;
+          return `<li>${paraCaixaAlta(it.descricao || "")}${val}</li>`;
         }).join("");
       } else {
-        itensHtml = `<li>${os.descricao_defeito || "Serviço elétrico automotivo"}</li>`;
+        itensHtml = `<li>${paraCaixaAlta(os.descricao_defeito || "SERVIÇO ELÉTRICO AUTOMOTIVO")}</li>`;
       }
 
       const janela = window.open("", "_blank", "width=800,height=900");
@@ -1351,12 +1376,12 @@
           </div>
           <div class="box">
             <h3>Cliente e Veículo</h3>
-            <div><strong>Cliente:</strong> ${v.nome_cliente || "-"} | <strong>WhatsApp:</strong> ${v.telefone_whatsapp || "-"}</div>
-            <div><strong>Veículo:</strong> ${modeloLimpo || "-"} | <strong>Placa:</strong> ${v.placa || "-"}</div>
+            <div><strong>Cliente:</strong> ${paraCaixaAlta(v.nome_cliente || "-")} | <strong>WhatsApp:</strong> ${v.telefone_whatsapp || "-"}</div>
+            <div><strong>Veículo:</strong> ${modeloLimpo || "-"} | <strong>Placa:</strong> ${paraCaixaAlta(v.placa || "-")}</div>
           </div>
           <div class="box">
             <h3>Diagnóstico / Defeito</h3>
-            <div>${os.descricao_defeito || "-"}</div>
+            <div>${paraCaixaAlta(os.descricao_defeito || "-")}</div>
           </div>
           <div class="box">
             <h3>Peças e Mão de Obra</h3>
