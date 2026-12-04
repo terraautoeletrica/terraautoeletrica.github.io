@@ -66,6 +66,7 @@
     .hist-item { background: #f8fafc; border-left: 4px solid #0284c7; padding: 10px 12px; border-radius: 6px; margin-bottom: 8px; font-size: 0.88rem; }
     .acoes-os { display: flex; gap: 6px; flex-wrap: wrap; }
     .aviso-info { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; font-size: 0.83rem; color: #475569; margin-bottom: 14px; }
+    .km-sequencia { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 0.82rem; color: #334155; }
     .rodape-sistema { text-align: center; font-size: 0.8rem; color: #64748b; padding: 14px 12px; margin-top: auto; }
     @media (max-width: 860px) {
       .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
@@ -464,6 +465,7 @@
   <div id="modalHist" class="modal-bg" onclick="if(event.target===this) fecharModal()">
     <div class="modal">
       <h3 id="modalTitulo">Histórico da OS</h3>
+      <div id="modalKmResumo" class="aviso-info"></div>
       <div id="modalHistoricoLista"></div>
       <hr style="margin:16px 0;border:none;border-top:1px solid #e2e8f0" />
       <label>Registrar Nota ou Resposta do Cliente no Histórico</label>
@@ -1383,7 +1385,49 @@
 
     async function abrirHistorico(osId, numeroOs) {
       osAtualModal = osId;
+      const osItem = (window.osListaCache || []).find(item => String(item.id) === String(osId));
+      const kmRegistrada = paraCaixaAlta(osItem?.km_os || "");
+
+      let kmInicialVeiculo = paraCaixaAlta(osItem?.clientes_veiculos?.km_atual || "");
+      let osDoMesmoVeiculo = [];
+
+      if (osItem?.veiculo_id) {
+        const { data: veicData } = await supabaseClient
+          .from("clientes_veiculos")
+          .select("km_atual, placa, modelo_veiculo")
+          .eq("id", osItem.veiculo_id)
+          .single();
+        if (veicData?.km_atual) {
+          kmInicialVeiculo = paraCaixaAlta(veicData.km_atual);
+        }
+
+        const { data: listaOsVeiculo } = await supabaseClient
+          .from("ordens_servico")
+          .select("id, numero_os, km_os, criado_em")
+          .eq("veiculo_id", osItem.veiculo_id)
+          .order("criado_em", { ascending: true });
+
+        osDoMesmoVeiculo = Array.isArray(listaOsVeiculo) ? listaOsVeiculo : [];
+      }
+
+      const sequenciaOsHtml = osDoMesmoVeiculo.length
+        ? `<div class="km-sequencia">
+            <strong>KM por OS deste veículo:</strong><br/>
+            ${osDoMesmoVeiculo.map(item => {
+              const kmItem = paraCaixaAlta(item.km_os || "NÃO INFORMADA");
+              const destaque = String(item.id) === String(osId) ? " <strong>(ESTA OS)</strong>" : "";
+              return `• <strong>OS #${item.numero_os}</strong>: ${kmItem}${destaque}`;
+            }).join("<br/>")}
+          </div>`
+        : "";
+
       document.getElementById("modalTitulo").textContent = `Histórico e Confirmação — OS #${numeroOs}`;
+      document.getElementById("modalKmResumo").innerHTML = `
+        <div><strong>KM Inicial (1º Cadastro):</strong> ${kmInicialVeiculo || "NÃO INFORMADA"}</div>
+        <div style="margin-top:4px"><strong>KM desta OS (#${numeroOs}):</strong> ${kmRegistrada || "NÃO INFORMADA"}</div>
+        ${sequenciaOsHtml}
+      `;
+
       const { data } = await supabaseClient
         .from("historico_os")
         .select("*")
