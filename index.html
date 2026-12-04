@@ -1212,6 +1212,23 @@
       }
     }
 
+    async function excluirOS(osId, numeroOs) {
+      const os = (window.osListaCache || []).find(item => String(item.id) === String(osId));
+      if (!os) return;
+      if (os.status === "Aprovada") {
+        return alert(`A OS #${numeroOs} está Aprovada e não pode ser excluída.`);
+      }
+      if (!confirm(`Deseja realmente excluir a OS #${numeroOs} e seu histórico?`)) return;
+
+      await supabaseClient.from("historico_os").delete().eq("os_id", osId);
+      const { error } = await supabaseClient.from("ordens_servico").delete().eq("id", osId);
+      if (error) {
+        return alert("Erro ao excluir OS: " + error.message);
+      }
+      await carregarOS();
+      alert(`OS #${numeroOs} excluída com sucesso.`);
+    }
+
     async function carregarOS() {
       const { data } = await supabaseClient
         .from("ordens_servico")
@@ -1242,7 +1259,8 @@
                 <button class="btn btn-green" style="padding:6px 10px;font-size:0.82rem" onclick="enviarWhatsAppOS('${os.id}')">Enviar WhatsApp</button>
                 ${
                   !isAprovada
-                    ? `<button class="btn btn-cobrar" style="padding:6px 10px;font-size:0.82rem" title="Lembrar cliente de aprovar no link para validar a garantia" onclick="cobrarAprovacaoOS('${os.id}')">Cobrar Aprovação</button>`
+                    ? `<button class="btn btn-cobrar" style="padding:6px 10px;font-size:0.82rem" title="Lembrar cliente de aprovar no link para validar a garantia" onclick="cobrarAprovacaoOS('${os.id}')">Cobrar Aprovação</button>
+                       <button class="btn btn-danger" style="padding:6px 10px;font-size:0.82rem" onclick="excluirOS('${os.id}', ${os.numero_os})">Excluir</button>`
                     : ""
                 }
               </div>
