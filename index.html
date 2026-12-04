@@ -187,8 +187,8 @@
             <label>Peças e Mão de Obra Detalhados</label>
             <textarea id="osItens" rows="2" placeholder="EX: REPARO PLACA DE DIODOS + ROLAMENTOS (R$ 190,00) | MÃO DE OBRA REVISÃO ALTERNADOR (R$ 160,00)"></textarea>
             <div style="display:flex;gap:10px;flex-wrap:wrap">
-              <button class="btn" onclick="criarOS(false)">Salvar OS (Revisar Antes)</button>
-              <button class="btn btn-green" onclick="criarOS(true)">Salvar e Enviar WhatsApp</button>
+              <button type="button" id="btnSalvarOS" class="btn" onclick="criarOS(false)">Salvar OS (Revisar Antes)</button>
+              <button type="button" id="btnSalvarEnviarOS" class="btn btn-green" onclick="criarOS(true)">Salvar e Enviar WhatsApp</button>
             </div>
           </div>
 
@@ -510,6 +510,7 @@
     let osAtualModal = null;
     let osEditandoId = null;
     let clienteEditandoId = null;
+    let criandoOS = false;
 
     function getAgendamentosOcultos() {
       try {
@@ -1139,7 +1140,16 @@
       document.getElementById("osVeiculo").dataset.agendamentoId = agId;
     }
 
+    function setEstadoBotoesCriarOS(bloqueado) {
+      const b1 = document.getElementById("btnSalvarOS");
+      const b2 = document.getElementById("btnSalvarEnviarOS");
+      if (b1) b1.disabled = bloqueado;
+      if (b2) b2.disabled = bloqueado;
+    }
+
     async function criarOS(enviarAgora = false) {
+      if (criandoOS) return;
+
       const selectVeic = document.getElementById("osVeiculo");
       const veiculo_id = selectVeic.value;
       const agendamento_id = selectVeic.dataset.agendamentoId || null;
@@ -1150,44 +1160,55 @@
 
       if (!veiculo_id || !descricao_defeito) return alert("Selecione o veículo e informe o defeito/serviço.");
 
-      const { data: osCriada, error } = await supabaseClient
-        .from("ordens_servico")
-        .insert({
-          veiculo_id,
-          agendamento_id,
-          km_os: km_os || null,
-          descricao_defeito,
-          itens_json: [{ descricao: itensTexto || descricao_defeito, valor: valor_total }],
-          valor_total
-        })
-        .select()
-        .single();
+      criandoOS = true;
+      setEstadoBotoesCriarOS(true);
 
-      if (error) return alert("Erro ao criar OS: " + error.message);
+      try {
+        const { data: osCriada, error } = await supabaseClient
+          .from("ordens_servico")
+          .insert({
+            veiculo_id,
+            agendamento_id,
+            km_os: km_os || null,
+            descricao_defeito,
+            itens_json: [{ descricao: itensTexto || descricao_defeito, valor: valor_total }],
+            valor_total
+          })
+          .select()
+          .single();
 
-      if (agendamento_id) {
-        await supabaseClient.from("agendamentos").update({ status: "Convertido em OS" }).eq("id", agendamento_id);
-        delete selectVeic.dataset.agendamentoId;
-        await carregarAgenda();
-      }
+        if (error) {
+          alert("Erro ao criar OS: " + error.message);
+          return;
+        }
 
-      const infoKmHist = km_os ? ` | KM na OS: ${km_os}` : "";
-      await supabaseClient.from("historico_os").insert({
-        os_id: osCriada.id,
-        tipo_evento: "Criação OS",
-        mensagem: `OS #${osCriada.numero_os} emitida pela Terra Auto Elétrica.${infoKmHist} Valor: R$ ${valor_total.toFixed(2)}`
-      });
+        if (agendamento_id) {
+          await supabaseClient.from("agendamentos").update({ status: "Convertido em OS" }).eq("id", agendamento_id);
+          delete selectVeic.dataset.agendamentoId;
+          await carregarAgenda();
+        }
 
-      document.getElementById("osKm").value = "";
-      document.getElementById("osValor").value = "";
-      document.getElementById("osDefeito").value = "";
-      document.getElementById("osItens").value = "";
-      await carregarOS();
+        const infoKmHist = km_os ? ` | KM na OS: ${km_os}` : "";
+        await supabaseClient.from("historico_os").insert({
+          os_id: osCriada.id,
+          tipo_evento: "Criação OS",
+          mensagem: `OS #${osCriada.numero_os} emitida pela Terra Auto Elétrica.${infoKmHist} Valor: R$ ${valor_total.toFixed(2)}`
+        });
 
-      if (enviarAgora) {
-        enviarWhatsAppOS(osCriada.id);
-      } else {
-        alert(`OS #${osCriada.numero_os} salva! Revise na lista abaixo ou edite antes de enviar pelo WhatsApp.`);
+        document.getElementById("osKm").value = "";
+        document.getElementById("osValor").value = "";
+        document.getElementById("osDefeito").value = "";
+        document.getElementById("osItens").value = "";
+        await carregarOS();
+
+        if (enviarAgora) {
+          enviarWhatsAppOS(osCriada.id);
+        } else {
+          alert(`OS #${osCriada.numero_os} salva! Revise na lista abaixo ou edite antes de enviar pelo WhatsApp.`);
+        }
+      } finally {
+        criandoOS = false;
+        setEstadoBotoesCriarOS(false);
       }
     }
 
