@@ -1201,13 +1201,11 @@
         const isAprovada = os.status === "Aprovada";
         const badgeClass = isAprovada ? "b-aprovada" : "b-aguardando";
         const kmExibir = paraCaixaAlta(os.km_os || "");
-        const kmCadastro = paraCaixaAlta(v.km_atual || "");
-        const subKmInicial = kmCadastro ? `<br><small style="color:#64748b">1º Cad: ${kmCadastro}</small>` : "";
         return `
           <tr>
             <td><strong>#${os.numero_os}</strong></td>
             <td><strong>${paraCaixaAlta(v.placa || "")}</strong> - ${paraCaixaAlta(v.modelo_veiculo || "")}<br><small>${paraCaixaAlta(v.nome_cliente || "")}</small></td>
-            <td><strong>${kmExibir || "-"}</strong>${subKmInicial}</td>
+            <td><strong>${kmExibir || "-"}</strong></td>
             <td>R$ ${Number(os.valor_total || 0).toFixed(2)}</td>
             <td><span class="badge ${badgeClass}">${os.status}</span></td>
             <td>
@@ -1425,7 +1423,7 @@
       if (!os) return;
       const v = os.clientes_veiculos || {};
       const modeloLimpo = paraCaixaAlta(String(v.modelo_veiculo || "").replace(/\s*\[OBS:\s*.*?\]$/, ""));
-      const kmOsTexto = paraCaixaAlta(os.km_os || v.km_atual || "-");
+      const kmOsTexto = paraCaixaAlta(os.km_os || "-");
 
       const { data: hist } = await supabaseClient
         .from("historico_os")
