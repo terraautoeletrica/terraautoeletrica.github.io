@@ -1,1522 +1,1581 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>OnTáBaratto — Onde tá barato • Centenário do Sul</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TerraOS — Terra Auto Elétrica</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
 
-    <!-- Open Graph / WhatsApp Link Preview -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://ednaldoterra.github.io/Radar_Ofertas_Regional/" />
-    <meta property="og:title" content="OnTáBaratto — Onde tá barato • Centenário do Sul" />
-    <meta property="og:description" content="Ofertas locais no mapa em tempo real em Centenário do Sul." />
-    <meta property="og:image" content="https://ednaldoterra.github.io/Radar_Ofertas_Regional/icone-horizontal-branco-1200.jpeg" />
-    <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="400" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://ednaldoterra.github.io/Radar_Ofertas_Regional/icone-horizontal-branco-1200.jpeg" />
+  <!-- Prévia do link ao enviar pelo WhatsApp -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Terra Auto Elétrica" />
+  <meta property="og:title" content="TerraOS — Terra Auto Elétrica" />
+  <meta property="og:description" content="Sistema de Gestão e Ordens de Serviço — Terra Auto Elétrica." />
+  <meta property="og:url" content="https://terraautoeletrica.github.io/" />
+  <meta property="og:image" content="https://terraautoeletrica.github.io/logo.png" />
 
-    <!-- Ícones e PWA -->
-    <link rel="icon" href="icone-atalho-192.jpeg" type="image/jpeg" />
-    <link rel="apple-touch-icon" sizes="180x180" href="icone-atalho-180.jpeg" />
-    <link rel="manifest" href="manifest.json" />
-    <meta name="theme-color" content="#ea580c" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="OnTáBaratto" />
-
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-
-    <!-- Leaflet CSS & JS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-    <!-- Supabase JS v2 -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-    <style>
-        :root {
-            --safe-top: env(safe-area-inset-top, 0px);
-            --safe-bottom: env(safe-area-inset-bottom, 0px);
-        }
-
-        html, body {
-            height: 100%;
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            overscroll-behavior: none;
-            -webkit-tap-highlight-color: transparent;
-            font-size: 16px;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: #111318;
-        }
-
-        #map {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            width: 100vw;
-            height: 100vh;
-            height: 100dvh;
-            z-index: 1;
-            background: #e5e7eb;
-        }
-
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-
-        .custom-pin-wrapper {
-            background: transparent !important;
-            border: none !important;
-        }
-
-        .offer-pin {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: #ffffff;
-            border: 2.5px solid #10b981;
-            border-radius: 9999px;
-            padding: 6px 12px 6px 6px;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
-            transform: translate(-50%, -100%);
-            white-space: nowrap;
-            cursor: pointer;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
-        }
-
-        .offer-pin:hover,
-        .offer-pin.active {
-            transform: translate(-50%, -104%) scale(1.06);
-            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.32);
-            z-index: 999;
-        }
-
-        .offer-pin.featured {
-            border-color: #f59e0b;
-            background: #fffbeb;
-        }
-
-        #storeBottomSheet {
-            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-            padding-bottom: calc(5.2rem + var(--safe-bottom));
-        }
-        #storeBottomSheet.closed {
-            transform: translateY(105%);
-            pointer-events: none;
-        }
-        #storeBottomSheet.open {
-            transform: translateY(0);
-            pointer-events: auto;
-        }
-
-        #categoryDrawer {
-            transition: transform 0.25s ease;
-            padding-top: var(--safe-top);
-            padding-bottom: var(--safe-bottom);
-        }
-        #categoryDrawer.closed {
-            transform: translateX(-105%);
-        }
-        #categoryDrawer.open {
-            transform: translateX(0);
-        }
-
-        .mobile-bottom-bar {
-            padding-bottom: calc(0.6rem + var(--safe-bottom));
-        }
-
-        .app-tab-btn.is-active {
-            background: linear-gradient(135deg, #ea580c, #f59e0b);
-            color: #ffffff;
-            box-shadow: 0 6px 16px rgba(234, 88, 12, 0.35);
-        }
-    </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; min-height: 100vh; display: flex; flex-direction: column; }
+    .login-box { max-width: 380px; margin: 80px auto 24px; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,.08); width: calc(100% - 32px); }
+    .login-logo { display: block; max-height: 76px; max-width: 100%; margin: 0 auto 14px; background: #0f172a; padding: 10px 16px; border-radius: 10px; object-fit: contain; }
+    .app { display: none; min-height: 100vh; flex: 1; }
+    .sidebar { width: 240px; background: #0f172a; color: #fff; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+    .sidebar img.logo { max-height: 68px; max-width: 100%; object-fit: contain; margin-bottom: 4px; border-radius: 6px; }
+    .sidebar h2 { font-size: 1.05rem; margin: 0 0 12px; color: #facc15; line-height: 1.3; }
+    .nav-btn { background: transparent; color: #cbd5e1; border: none; text-align: left; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; }
+    .nav-btn.active, .nav-btn:hover { background: #1e293b; color: #fff; }
+    .main { flex: 1; padding: 24px 32px; max-width: 1300px; display: flex; flex-direction: column; }
+    .content-wrap { flex: 1; }
+    .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; margin-bottom: 12px; }
+    #appScreen input[type="text"], #appScreen textarea, .modal input[type="text"], .modal textarea { text-transform: uppercase; }
+    button.btn { background: #0284c7; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    button.btn:hover { background: #0369a1; }
+    button.btn:disabled { background: #94a3b8; cursor: not-allowed; opacity: 0.75; }
+    button.btn-green { background: #16a34a; }
+    button.btn-green:hover { background: #15803d; }
+    button.btn-amber { background: #d97706; }
+    button.btn-amber:hover { background: #b45309; }
+    button.btn-cobrar { background: #0f766e; }
+    button.btn-cobrar:hover { background: #115e59; }
+    button.btn-danger { background: #dc2626; }
+    button.btn-danger:hover { background: #b91c1c; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e2e8f0; }
+    .badge { padding: 4px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; display: inline-block; }
+    .b-agendado { background: #e0f2fe; color: #0369a1; }
+    .b-aguardando { background: #fef3c7; color: #b45309; }
+    .b-aprovada { background: #dcfce7; color: #15803d; }
+    .b-vencido { background: #fee2e2; color: #b91c1c; }
+    .b-hoje { background: #ffedd5; color: #c2410c; }
+    .b-avencer { background: #e0f2fe; color: #0369a1; }
+    .resumo-box { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; background: #f8fafc; }
+    .resumo-box small { color: #64748b; font-weight: 600; display: block; }
+    .resumo-box strong { font-size: 1.15rem; margin-top: 4px; display: block; }
+    .alerta-banner { display: none; background: #fef2f2; border: 1px solid #fecaca; border-left: 5px solid #dc2626; color: #7f1d1d; border-radius: 10px; padding: 14px 16px; margin-bottom: 18px; }
+    .alerta-banner-acoes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); align-items: center; justify-content: center; padding: 20px; z-index: 1000; }
+    .modal { background: #fff; border-radius: 12px; max-width: 650px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 24px; }
+    .hist-item { background: #f8fafc; border-left: 4px solid #0284c7; padding: 10px 12px; border-radius: 6px; margin-bottom: 8px; font-size: 0.88rem; }
+    .acoes-os { display: flex; gap: 6px; flex-wrap: wrap; }
+    .aviso-info { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; font-size: 0.83rem; color: #475569; margin-bottom: 14px; }
+    .km-sequencia { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 0.82rem; color: #334155; }
+    .rodape-sistema { text-align: center; font-size: 0.8rem; color: #64748b; padding: 14px 12px; margin-top: auto; }
+    @media (max-width: 860px) {
+      .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .app { flex-direction: column; }
+      .sidebar { width: 100%; }
+      .main { padding: 18px; }
+    }
+  </style>
 </head>
-<body class="select-none text-gray-900">
+<body>
 
-    <!-- MAPA PRINCIPAL -->
-    <div id="map"></div>
+  <!-- TELA DE LOGIN DO GERENTE -->
+  <div id="loginScreen" class="login-box">
+    <img src="./logo.png" alt="Logo Terra Auto Elétrica" class="login-logo" />
+    <h2 style="margin-top:0;text-align:center">Terra Auto Elétrica</h2>
+    <p style="font-size:0.88rem;color:#64748b">Acesso do Gerente — Entre com o e-mail e senha cadastrados no Supabase.</p>
+    <label>E-mail</label>
+    <input type="email" id="loginEmail" placeholder="gerente@terraautoeletrica.com" />
+    <label>Senha</label>
+    <input type="password" id="loginPass" placeholder="••••••••" />
+    <button type="button" class="btn" style="width:100%" onclick="fazerLogin()">Entrar no Sistema</button>
+    <button type="button" class="btn" style="width:100%;margin-top:8px;background:#475569" onclick="recuperarSenha()">Esqueci minha senha</button>
 
-    <!-- POP-UP DE INSTALAÇÃO PWA -->
-    <div
-        id="pwaInstallModal"
-        class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
-    >
-        <div class="bg-[#1b1f29] text-white w-full max-w-sm rounded-3xl border border-amber-400/35 shadow-2xl p-5 text-center space-y-4">
-            <div class="flex justify-center">
-                <div class="w-16 h-16 rounded-2xl bg-white p-1.5 shadow-lg border-2 border-amber-400 flex items-center justify-center">
-                    <img
-                        src="icone-atalho-192.jpeg"
-                        alt="OnTáBaratto"
-                        class="w-full h-full object-contain rounded-xl"
-                    />
-                </div>
-            </div>
-
-            <div class="space-y-1">
-                <h3 class="text-lg font-black text-white">Instalar OnTáBaratto</h3>
-                <p class="text-xs text-gray-300">Acesse as ofertas da cidade direto da tela inicial.</p>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2.5 pt-1">
-                <button
-                    type="button"
-                    onclick="dismissPwaInstallModal(false)"
-                    class="py-3 px-3 rounded-2xl bg-white/10 hover:bg-white/15 text-gray-200 font-bold text-xs transition"
-                >
-                    Agora não
-                </button>
-                <button
-                    type="button"
-                    id="pwaInstallConfirmBtn"
-                    onclick="triggerPwaInstall()"
-                    class="py-3 px-3 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 hover:brightness-110 active:scale-95 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md transition"
-                >
-                    <i class="fa-solid fa-download"></i>
-                    <span>Instalar</span>
-                </button>
-            </div>
-        </div>
+    <!-- BLOCO EXIBIDO AO RETORNAR PELO LINK DE RECUPERAÇÃO DE SENHA -->
+    <div id="resetPassBox" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0">
+      <label>Nova Senha</label>
+      <input type="password" id="novaSenhaInput" placeholder="Mínimo 6 caracteres" />
+      <label>Confirmar Nova Senha</label>
+      <input type="password" id="confirmarNovaSenhaInput" placeholder="Repita a nova senha" />
+      <button type="button" class="btn btn-green" style="width:100%" onclick="salvarNovaSenha()">Salvar Nova Senha</button>
     </div>
 
-    <!-- CABEÇALHO SUPERIOR COMPACTO E CLARO -->
-    <header style="padding-top: calc(0.65rem + var(--safe-top));" class="fixed top-0 left-3 right-3 z-30 flex flex-col gap-2 pointer-events-none">
-        <div class="max-w-xl w-full mx-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-gray-200/90 px-2.5 py-2 flex items-center justify-between gap-2 pointer-events-auto">
-            <div class="flex items-center gap-1.5 min-w-0">
-                <img
-                    src="icone-horizontal-branco-1200.jpeg"
-                    alt="OnTáBaratto — Onde tá barato • Centenário do Sul"
-                    class="h-7 sm:h-8 w-auto object-contain"
-                />
-                <span id="headerSubtitle" class="hidden">Onde tá barato • Centenário do Sul</span>
-            </div>
+    <p id="loginMsg" style="color:#dc2626;font-size:0.85rem;margin-top:10px"></p>
+  </div>
 
-            <div class="flex items-center gap-1.5 shrink-0">
-                <button
-                    type="button"
-                    onclick="openCategoryDrawer()"
-                    class="px-2.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-extrabold flex items-center gap-1 transition"
-                    title="Todas as categorias"
-                >
-                    <i class="fa-solid fa-bars-staggered"></i>
-                    <span>Categorias</span>
-                </button>
-
-                <button
-                    type="button"
-                    onclick="openMerchantModalSafe('offer')"
-                    class="px-3 py-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:brightness-105 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1 shadow-sm transition"
-                >
-                    <i class="fa-solid fa-plus"></i>
-                    <span>Postar Oferta</span>
-                </button>
-            </div>
-        </div>
-
-        <!-- ABAS DE CIDADES -->
-        <div id="cityTabsContainer" class="hidden max-w-xl w-full mx-auto overflow-x-auto no-scrollbar gap-2 pb-0.5 pointer-events-auto"></div>
-
-        <!-- BARRA RÁPIDA DE CATEGORIAS (VISÍVEL NO MAPA) -->
-        <div id="topCategoryBar" class="max-w-xl w-full mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 pointer-events-auto"></div>
-    </header>
-
-    <!-- TELA 1: VITRINE PRINCIPAL COMPACTA -->
-    <section
-        id="showcaseViewSection"
-        style="padding-top: calc(4.25rem + var(--safe-top)); padding-bottom: calc(4.85rem + var(--safe-bottom));"
-        class="fixed inset-0 z-20 bg-[#111318] text-white overflow-y-auto px-3"
-    >
-        <div class="max-w-xl mx-auto space-y-2.5">
-            <!-- CABEÇALHO COMPACTO ESTILO APP MOBILE -->
-            <div class="rounded-2xl bg-[#1b1f29] border border-white/10 p-2.5 shadow-lg space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <div class="w-9 h-9 rounded-xl bg-white p-1 border border-amber-400 flex items-center justify-center shrink-0">
-                            <img
-                                src="icone-atalho-192.jpeg"
-                                alt="OnTáBaratto"
-                                class="w-full h-full object-contain rounded-lg"
-                            />
-                        </div>
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-1.5">
-                                <h1 class="text-sm font-black text-white tracking-tight truncate">OnTáBaratto</h1>
-                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-orange-500/15 border border-orange-400/25 text-amber-300 text-[9px] font-extrabold shrink-0">
-                                    <span>CENTENÁRIO DO SUL</span>
-                                </span>
-                            </div>
-                            <p class="text-[11px] text-gray-400 truncate">Onde tá barato perto de você</p>
-                        </div>
-                    </div>
-
-                    <button
-                        type="button"
-                        onclick="openPwaInstallModal(true)"
-                        class="shrink-0 py-1.5 px-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 font-extrabold text-[11px] flex items-center gap-1 transition"
-                        title="Instalar aplicativo"
-                    >
-                        <i class="fa-solid fa-download text-[10px]"></i>
-                        <span>Instalar App</span>
-                    </button>
-                </div>
-
-                <!-- BUSCA COMPACTA -->
-                <div class="relative w-full">
-                    <i class="fa-solid fa-magnifying-glass text-gray-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
-                    <input
-                        type="search"
-                        id="searchInput"
-                        name="ontabaratto_filter_query"
-                        autocomplete="off"
-                        autocorrect="off"
-                        autocapitalize="off"
-                        spellcheck="false"
-                        data-form-type="other"
-                        data-lpignore="true"
-                        placeholder="Buscar oferta (ex: carne, sorvete, internet, gás)..."
-                        class="w-full bg-[#242936] focus:bg-[#2b3142] text-xs text-white placeholder-gray-400 rounded-xl pl-8 pr-8 py-2 border border-white/10 focus:border-amber-400 focus:outline-none transition"
-                    />
-                    <button
-                        type="button"
-                        id="clearSearchBtn"
-                        class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-sm p-0.5"
-                        title="Limpar busca"
-                    >
-                        <i class="fa-solid fa-circle-xmark"></i>
-                    </button>
-                </div>
-
-                <!-- ATALHOS RÁPIDOS EM LINHA -->
-                <div class="grid grid-cols-2 gap-1.5">
-                    <button
-                        type="button"
-                        onclick="switchPrimaryTab('map')"
-                        class="py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-xs transition"
-                    >
-                        <i class="fa-solid fa-map-location-dot text-xs"></i>
-                        <span>Ver no Mapa</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        onclick="switchPrimaryTab('list')"
-                        class="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/15 active:scale-[0.99] text-white font-extrabold text-xs border border-white/10 flex items-center justify-center gap-1.5 transition"
-                    >
-                        <i class="fa-solid fa-list-ul text-amber-400 text-xs"></i>
-                        <span>Lista Completa</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- CATEGORIAS EM CARROSSEL HORIZONTAL COMPACTO -->
-            <div class="space-y-1.5">
-                <div class="flex items-center justify-between px-0.5">
-                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-gray-400">Categorias</span>
-                    <button type="button" onclick="openCategoryDrawer()" class="text-[11px] font-bold text-amber-400 hover:underline">
-                        Ver todas →
-                    </button>
-                </div>
-                <div id="showcaseCategoryGrid" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
-            </div>
-
-            <!-- OFERTAS EM DESTAQUE EM PRIMEIRO PLANO -->
-            <div class="space-y-2">
-                <div class="flex items-center justify-between px-0.5">
-                    <h2 class="text-sm font-extrabold text-white flex items-center gap-1.5">
-                        <span>🔥 Ofertas em Destaque</span>
-                    </h2>
-                    <span id="showcaseOffersCounter" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">
-                        0 ofertas
-                    </span>
-                </div>
-                <div id="showcaseHighlightsList" class="space-y-2"></div>
-            </div>
-
-            <!-- CHAMADA COMPACTA PARA LOJISTA -->
-            <div class="rounded-2xl bg-[#1b1f29] border border-white/10 px-3 py-2.5 flex items-center justify-between gap-2.5">
-                <div class="min-w-0">
-                    <div class="text-xs font-extrabold text-white truncate">Tem comércio ou serviço?</div>
-                    <div class="text-[11px] text-gray-400 truncate">Cadastre sua loja e publique ofertas.</div>
-                </div>
-                <button
-                    type="button"
-                    onclick="openMerchantModalSafe('store')"
-                    class="shrink-0 py-2 px-3 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 text-white text-[11px] font-extrabold shadow-xs active:scale-95 transition"
-                >
-                    Cadastrar loja
-                </button>
-            </div>
-
-            <footer class="pt-2 pb-1 border-t border-white/10 text-center text-[11px] text-gray-500">
-                Desenvolvido por Sistema Terra - Todos os direitos reservados.
-            </footer>
-        </div>
-    </section>
-
-    <!-- BOTÃO CENTRALIZAR CIDADE (NO MAPA) -->
-    <button
-        type="button"
-        id="recenterMapBtn"
-        onclick="recenterCity()"
-        title="Centralizar mapa na cidade"
-        style="bottom: calc(5.1rem + var(--safe-bottom));"
-        class="flex fixed right-3.5 z-20 w-12 h-12 rounded-full bg-white shadow-xl border border-gray-200 text-gray-800 hover:text-emerald-600 items-center justify-center active:scale-95 transition"
-    >
-        <i class="fa-solid fa-crosshairs text-lg"></i>
-    </button>
-
-    <!-- VISUALIZAÇÃO EM LISTA -->
-    <section id="listViewSection" style="padding-top: calc(5.2rem + var(--safe-top)); padding-bottom: calc(5.4rem + var(--safe-bottom));" class="hidden fixed inset-0 z-20 bg-[#111318] text-white overflow-y-auto px-3.5 sm:px-6">
-        <div class="max-w-4xl mx-auto">
-            <div class="flex items-center justify-between mb-3.5 bg-[#1b1f29] border border-white/10 rounded-2xl px-4 py-3">
-                <h2 id="listViewTitle" class="text-base sm:text-lg font-extrabold text-white">Ofertas em Centenário do Sul</h2>
-                <button type="button" onclick="resetDemoData()" class="text-xs sm:text-sm font-bold text-amber-400 hover:underline flex items-center gap-1.5">
-                    <i class="fa-solid fa-rotate"></i> Sincronizar
-                </button>
-            </div>
-            <div id="listViewCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
-            <footer class="mt-8 pt-4 border-t border-white/10 text-center text-xs text-gray-400">
-                Desenvolvido por Sistema Terra - Todos os direitos reservados.
-            </footer>
-        </div>
-    </section>
-
-    <!-- BARRA INFERIOR DO APLICATIVO -->
-    <nav class="mobile-bottom-bar fixed bottom-0 left-0 right-0 z-30 px-3 pt-2 bg-[#161920]/95 backdrop-blur-md border-t border-white/10 shadow-[0_-8px_24px_rgba(0,0,0,0.35)]">
-        <div class="max-w-xl mx-auto grid grid-cols-4 gap-1.5 items-center">
-            <button
-                type="button"
-                id="tabBtnShowcase"
-                onclick="switchPrimaryTab('showcase')"
-                class="app-tab-btn is-active py-2.5 px-1.5 rounded-2xl text-gray-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition"
-            >
-                <i class="fa-solid fa-fire-flame-curved text-sm"></i>
-                <span>Vitrine</span>
-            </button>
-
-            <button
-                type="button"
-                id="tabBtnMap"
-                onclick="switchPrimaryTab('map')"
-                class="app-tab-btn py-2.5 px-1.5 rounded-2xl text-gray-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition"
-            >
-                <i class="fa-solid fa-map-location-dot text-sm"></i>
-                <span>Mapa</span>
-            </button>
-
-            <button
-                type="button"
-                id="tabBtnList"
-                onclick="switchPrimaryTab('list')"
-                class="app-tab-btn py-2.5 px-1.5 rounded-2xl text-gray-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition relative"
-            >
-                <span class="inline-flex items-center gap-1">
-                    <i id="toggleViewIcon" class="fa-solid fa-list-ul text-sm"></i>
-                    <span id="totalOffersBadge" class="bg-emerald-600 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full">0</span>
-                </span>
-                <span id="toggleViewText">Lista</span>
-            </button>
-
-            <button
-                type="button"
-                id="tabBtnRegisterStore"
-                onclick="openMerchantModalSafe('store')"
-                class="app-tab-btn py-2.5 px-1.5 rounded-2xl text-amber-300 font-extrabold text-xs flex flex-col items-center justify-center gap-1 transition"
-            >
-                <i class="fa-solid fa-store text-sm"></i>
-                <span class="leading-tight text-center">Cadastre sua loja</span>
-            </button>
-        </div>
-    </nav>
-
-    <!-- CARTÃO INFERIOR DA LOJA (BOTTOM SHEET) -->
-    <div id="storeBottomSheet" class="closed fixed bottom-0 left-0 right-0 z-40 max-w-2xl mx-auto bg-white rounded-t-3xl shadow-2xl border-t border-gray-200 p-4 sm:p-5">
-        <div class="w-11 h-1.5 bg-gray-300 rounded-full mx-auto mb-3"></div>
-        <div class="flex items-start justify-between gap-3 mb-3">
-            <div id="sheetStoreHeader" class="min-w-0 flex-1"></div>
-            <button type="button" onclick="closeBottomSheet()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center shrink-0">
-                <i class="fa-solid fa-xmark text-base"></i>
-            </button>
-        </div>
-
-        <div id="sheetOffersCarousel" class="flex gap-3 overflow-x-auto no-scrollbar pb-2"></div>
-
-        <div id="sheetActionButtons" class="mt-3 pt-3 border-t border-gray-100"></div>
-    </div>
-
-    <!-- DRAWER LATERAL DE CATEGORIAS -->
-    <div id="categoryDrawerBackdrop" onclick="closeCategoryDrawer()" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px]"></div>
-    <aside id="categoryDrawer" class="closed fixed top-0 bottom-0 left-0 z-50 w-80 max-w-[85vw] bg-white shadow-2xl flex flex-col">
-        <div class="p-4 border-b border-gray-100 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-orange-600 text-white flex items-center justify-center">
-                    <i class="fa-solid fa-tags text-sm"></i>
-                </div>
-                <div>
-                    <div class="text-base font-extrabold text-gray-900">Categorias</div>
-                    <div class="text-xs text-gray-500">Filtrar ofertas</div>
-                </div>
-            </div>
-            <button type="button" onclick="closeCategoryDrawer()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        </div>
-
-        <div class="p-3 border-b border-gray-100">
-            <button
-                type="button"
-                onclick="selectCategoryFromDrawer('todas')"
-                class="w-full py-3 px-3.5 rounded-xl bg-gray-900 text-white text-sm font-extrabold flex items-center justify-center gap-2 hover:bg-gray-800 transition"
-            >
-                <span>🔥 Mostrar Todas as Ofertas</span>
-            </button>
-        </div>
-
-        <div id="drawerCategoriesList" class="flex-1 overflow-y-auto p-3 space-y-1.5"></div>
-
-        <div class="p-3 border-t border-gray-100 bg-gray-50 flex items-center justify-between gap-2">
-            <button type="button" onclick="openMerchantModalSafe('store')" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">
-                Cadastre sua loja
-            </button>
-            <button type="button" onclick="openAdminFromDrawer()" class="py-2.5 px-3.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-100 text-gray-800 text-sm font-bold transition" title="Gestão">
-                <i class="fa-solid fa-gear"></i>
-            </button>
-        </div>
-
-        <div class="px-3 py-2.5 bg-gray-100/80 border-t border-gray-200/70 text-center text-xs text-gray-600">
-            Desenvolvido por Sistema Terra - Todos os direitos reservados.
-        </div>
+  <!-- APLICAÇÃO PRINCIPAL (DESKTOP) -->
+  <div id="appScreen" class="app">
+    <aside class="sidebar">
+      <img src="./logo.png" alt="Logo Terra Auto Elétrica" class="logo" />
+      <h2>TERRA AUTO ELÉTRICA<br><small style="color:#cbd5e1;font-weight:500">Painel TerraOS</small></h2>
+      <button class="nav-btn active" onclick="trocarAba('agenda', this)">📅 Agenda de Serviços</button>
+      <button class="nav-btn" onclick="trocarAba('os', this)">🔧 Ordens de Serviço</button>
+      <button class="nav-btn" onclick="trocarAba('clientes', this)">🚗 Clientes & Veículos</button>
+      <button class="nav-btn" onclick="trocarAba('pagamentos', this)">💰 Pagamentos Agendados</button>
+      <div style="margin-top:auto">
+        <button class="nav-btn" style="color:#fca5a5" onclick="sair()">Sair</button>
+      </div>
     </aside>
 
-    <!-- MODAL DO LOJISTA (PUBLICAR OFERTA / CADASTRAR LOJA / SUPORTE & PLANOS) -->
-    <div id="merchantModal" class="hidden fixed inset-0 z-[9999] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
-            <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-                <h3 id="merchantModalTitle" class="text-lg font-extrabold text-gray-900">Publicar Oferta no Mapa</h3>
-                <button type="button" onclick="closeMerchantModal()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center">
-                    <i class="fa-solid fa-xmark text-base"></i>
-                </button>
-            </div>
-
-            <div class="px-5 pt-3">
-                <div class="grid grid-cols-3 gap-1.5 bg-gray-100 p-1 rounded-xl">
-                    <button type="button" id="tabOfferBtn" onclick="switchMerchantTab('offer')" class="py-2.5 rounded-lg text-xs font-extrabold bg-white text-emerald-700 shadow-sm transition">
-                        1. Oferta
-                    </button>
-                    <button type="button" id="tabStoreBtn" onclick="switchMerchantTab('store')" class="py-2.5 rounded-lg text-xs font-bold text-gray-600 hover:text-gray-900 transition">
-                        2. Cadastrar Loja
-                    </button>
-                    <button type="button" id="tabSupportBtn" onclick="switchMerchantTab('support')" class="py-2.5 rounded-lg text-xs font-bold text-gray-600 hover:text-gray-900 transition">
-                        3. Suporte &amp; Planos
-                    </button>
-                </div>
-            </div>
-
-            <div class="p-5 overflow-y-auto space-y-4 text-sm">
-                <!-- FORMULÁRIO 1: PUBLICAR OFERTA -->
-                <form id="offerForm" onsubmit="handlePublishOffer(event)" class="space-y-3.5">
-                    <input type="hidden" id="identifiedStoreId" />
-
-                    <!-- IDENTIFICAÇÃO POR CPF/CNPJ + PIN DA LOJA -->
-                    <div id="merchantVerifyBox" class="rounded-2xl border border-gray-200 bg-gray-50 p-3.5 space-y-2.5">
-                        <label class="block text-sm font-extrabold text-gray-800">Identifique sua loja (CPF/CNPJ + PIN)</label>
-                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                            <input
-                                type="text"
-                                id="merchantDocLookupInput"
-                                name="merchant_doc_lookup"
-                                autocomplete="off"
-                                inputmode="numeric"
-                                placeholder="CPF ou CNPJ (só números)"
-                                class="sm:col-span-6 rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                            />
-                            <input
-                                type="password"
-                                id="merchantPinLookupInput"
-                                name="merchant_pin_lookup"
-                                autocomplete="new-password"
-                                inputmode="numeric"
-                                maxlength="6"
-                                placeholder="PIN da loja"
-                                class="sm:col-span-3 rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                            />
-                            <button
-                                type="button"
-                                id="identifyStoreBtn"
-                                onclick="identifyMerchantStoreByDoc()"
-                                class="sm:col-span-3 shrink-0 px-3 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-bold transition"
-                            >
-                                Entrar
-                            </button>
-                        </div>
-                        <div class="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
-                            <p class="text-xs text-gray-600">Ainda não cadastrou? Vá em <strong>2. Cadastrar Loja</strong>.</p>
-                            <button
-                                type="button"
-                                id="forgotStorePinBtn"
-                                onclick="recoverStorePinByDoc()"
-                                class="text-xs font-extrabold text-emerald-700 hover:text-emerald-800 underline underline-offset-2 flex items-center gap-1 transition"
-                            >
-                                <i class="fa-solid fa-key text-[11px]"></i>
-                                <span>Esqueci meu PIN</span>
-                            </button>
-                        </div>
-                        <div id="pinRecoveryResultBox" class="hidden rounded-xl border border-emerald-200 bg-white p-2.5 text-xs text-gray-700 space-y-2"></div>
-                    </div>
-
-                    <!-- LOJA IDENTIFICADA -->
-                    <div id="identifiedStoreCard" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Loja autenticada por PIN</div>
-                            <div id="identifiedStoreNameDisplay" class="text-base font-extrabold text-gray-900 truncate"></div>
-                            <div id="identifiedStoreMetaDisplay" class="text-xs text-gray-600 truncate"></div>
-                        </div>
-                        <button type="button" onclick="clearIdentifiedMerchant()" class="shrink-0 text-xs font-bold text-gray-700 hover:text-red-600 px-3 py-2 rounded-lg bg-white border border-gray-200">
-                            Sair / Trocar
-                        </button>
-                    </div>
-
-                    <!-- BANNER DE LIMITE DO PLANO -->
-                    <div id="storePlanLimitBanner" class="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-xs sm:text-sm text-gray-700 space-y-2">
-                        <span id="storeLimitText">Informe o CPF/CNPJ e o PIN da sua loja acima para liberar a publicação.</span>
-                        <a id="pendingActivationWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden w-full py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold items-center justify-center gap-1.5 transition">
-                            <i class="fa-brands fa-whatsapp"></i>
-                            <span>Solicitar Ativação no WhatsApp</span>
-                        </a>
-                    </div>
-
-                    <div id="freePlanNoEditNotice" class="hidden text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5">
-                        Plano Gratuito (90 dias): permite 1 oferta/dia sem edição posterior de preço. Planos pagos são ativados pela gestão após confirmação do comprovante.
-                    </div>
-
-                    <!-- PRODUTO COM AUTOCOMPLETE -->
-                    <div id="productAutocompleteBox" class="relative">
-                        <label class="block text-sm font-bold text-gray-700 mb-1">Produto ou Serviço em Oferta *</label>
-                        <input
-                            type="text"
-                            id="formProduct"
-                            name="offer_product_title_field"
-                            required
-                            autocomplete="new-password"
-                            autocorrect="off"
-                            autocapitalize="sentences"
-                            spellcheck="false"
-                            data-form-type="other"
-                            data-lpignore="true"
-                            readonly
-                            onfocus="this.removeAttribute('readonly'); handleProductInput(this.value)"
-                            onclick="this.removeAttribute('readonly')"
-                            oninput="handleProductInput(this.value)"
-                            placeholder="Ex: Picanha Bovina, Pizza Grande, Gás P13..."
-                            class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                        />
-                        <div id="productSuggestionsDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-gray-200 rounded-2xl shadow-xl max-h-52 overflow-y-auto divide-y divide-gray-100 z-30"></div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Categoria *</label>
-                            <select id="formCategory" onchange="refreshProductSuggestions()" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"></select>
-                        </div>
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Unidade *</label>
-                            <select id="formUnit" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none">
-                                <option value="un">Unidade (un)</option>
-                                <option value="kg">Quilo (kg)</option>
-                                <option value="pct">Pacote (pct)</option>
-                                <option value="cx">Caixa / Fardo (cx)</option>
-                                <option value="L">Litro (L)</option>
-                                <option value="dz">Dúzia (dz)</option>
-                                <option value="serv">Serviço (serv)</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Preço Anterior (opcional)</label>
-                            <input type="number" step="0.01" min="0" id="formOldPrice" placeholder="Ex: 49.90" class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-                        </div>
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Preço Oferta (R$) *</label>
-                            <input type="number" step="0.01" min="0.01" required id="formPrice" placeholder="Ex: 39.90" class="w-full rounded-xl border border-emerald-500 bg-emerald-50/40 font-extrabold px-3 py-2.5 text-sm focus:outline-none" />
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Rótulo de Validade</label>
-                            <select id="formValidity" onchange="applySchedulePresetFromValidity()" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm">
-                                <option value="Só hoje!">Só hoje!</option>
-                                <option value="Enquanto durar o estoque">Enquanto durar o estoque</option>
-                                <option value="Fim de semana">Fim de semana</option>
-                                <option value="Válido por 72h">Válido por 72h</option>
-                            </select>
-                        </div>
-                        <label id="formFeaturedLabel" class="flex items-center gap-2 sm:pt-5 cursor-pointer text-sm font-semibold text-gray-700">
-                            <input type="checkbox" id="formFeatured" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-500" />
-                            <span>Destacar oferta (Master 1 e Master 2)</span>
-                        </label>
-                    </div>
-
-                    <!-- AGENDAMENTO DE INÍCIO E PERÍODO NO APP -->
-                    <div class="rounded-2xl border border-gray-200 bg-gray-50 p-3.5 space-y-3">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-extrabold uppercase tracking-wider text-gray-800">
-                                <i class="fa-regular fa-calendar-check text-emerald-600 mr-1"></i>
-                                Agendamento no Aplicativo
-                            </span>
-                            <select
-                                id="formScheduleMode"
-                                onchange="toggleScheduleCustomInputs()"
-                                class="rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs font-bold text-gray-800"
-                            >
-                                <option value="now">Entrar no ar agora</option>
-                                <option value="scheduled">Agendar data e hora</option>
-                            </select>
-                        </div>
-
-                        <div id="scheduleCustomFields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <div>
-                                <label class="block text-xs font-bold text-gray-700 mb-1">Início da exibição</label>
-                                <input
-                                    type="datetime-local"
-                                    id="formStartsAt"
-                                    class="w-full rounded-xl border border-gray-300 bg-white px-2.5 py-2 text-xs focus:border-emerald-500 focus:outline-none"
-                                />
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-gray-700 mb-1">Fim da exibição</label>
-                                <input
-                                    type="datetime-local"
-                                    id="formEndsAt"
-                                    class="w-full rounded-xl border border-gray-300 bg-white px-2.5 py-2 text-xs focus:border-emerald-500 focus:outline-none"
-                                />
-                            </div>
-                        </div>
-
-                        <p id="scheduleHelperText" class="text-[11px] text-gray-600">
-                            A oferta entra no ar imediatamente e fica ativa conforme a validade escolhida (padrão 72h).
-                        </p>
-                    </div>
-
-                    <button
-                        type="submit"
-                        id="publishOfferSubmitBtn"
-                        class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-md transition"
-                    >
-                        Publicar Oferta Agora
-                    </button>
-                </form>
-
-                <!-- FORMULÁRIO 2: CADASTRAR LOJA -->
-                <form id="storeForm" onsubmit="handleCreateStore(event)" class="hidden space-y-3.5">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div id="newStoreCityWrapper">
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Cidade *</label>
-                            <select id="newStoreCity" onchange="centerPickerOnSelectedCity()" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm"></select>
-                        </div>
-                        <div id="newStorePlanWrapper">
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Modalidade / Plano</label>
-                            <select id="newStorePlan" onchange="updateSelectedPlanDescription()" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm">
-                                <option value="free">Free: 1 oferta/dia - (por 90 dias)</option>
-                                <option value="master_1">Master 1 (15 ofertas/dia • R$ 89,90 mensais)</option>
-                                <option value="master_2">Master 2 (10 ofertas/dia • R$ 59,90 mensais)</option>
-                                <option value="basico">Básico (05 ofertas/dia • R$ 39,90 mensais)</option>
-                            </select>
-                            <div id="newStorePlanDetail" class="mt-1.5 rounded-xl bg-gray-50 border border-gray-200 px-3 py-2 text-xs text-gray-700 leading-relaxed"></div>
-                            <p class="text-xs text-amber-800 mt-1">Planos pagos são ativados após solicitação no WhatsApp e envio do comprovante.</p>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-bold text-gray-700 mb-1">Nome da Loja / Comércio *</label>
-                        <input type="text" id="newStoreName" required placeholder="Ex: Supermercado Central" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Responsável *</label>
-                            <input type="text" id="newStoreOwner" required placeholder="Seu nome" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-                        </div>
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">CPF ou CNPJ válido *</label>
-                            <input type="text" id="newStoreDocument" required inputmode="numeric" placeholder="Apenas números" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-                        </div>
-                    </div>
-
-                    <!-- ENDEREÇO + NÚMERO COM BUSCA AUTOMÁTICA NO MAPA -->
-                    <div class="grid grid-cols-12 gap-2.5">
-                        <div class="col-span-8">
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Rua / Avenida *</label>
-                            <input
-                                type="text"
-                                id="newStoreAddress"
-                                required
-                                onblur="geocodeStoreAddress(true)"
-                                placeholder="Ex: Av. Vanderlei Antunes de Moraes"
-                                class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                            />
-                        </div>
-                        <div class="col-span-4">
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Número *</label>
-                            <input
-                                type="text"
-                                id="newStoreNumber"
-                                required
-                                onblur="geocodeStoreAddress(true)"
-                                placeholder="Ex: 540"
-                                class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                            />
-                        </div>
-                    </div>
-
-                    <div class="flex items-center justify-between gap-2">
-                        <button
-                            type="button"
-                            id="geocodeAddressBtn"
-                            onclick="geocodeStoreAddress(false)"
-                            class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold flex items-center justify-center gap-1.5 transition"
-                        >
-                            <i class="fa-solid fa-magnifying-glass-location"></i>
-                            <span>Achar endereço no mapa</span>
-                        </button>
-                        <button
-                            type="button"
-                            onclick="useGpsInPicker()"
-                            class="shrink-0 py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-sm font-bold flex items-center gap-1 transition"
-                        >
-                            <i class="fa-solid fa-location-crosshairs"></i>
-                            <span>Meu GPS</span>
-                        </button>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-bold text-gray-700 mb-1">WhatsApp da Loja (para receber seu PIN) *</label>
-                        <input type="tel" id="newStoreWhatsapp" required placeholder="Ex: 43999998888" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-                    </div>
-
-                    <!-- MAPINHA DE LOCALIZAÇÃO -->
-                    <div>
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="text-sm font-bold text-gray-700">Localização no Mapa *</span>
-                            <span class="text-xs text-gray-500">Arraste o pino ou clique</span>
-                        </div>
-                        <div id="pickerMap" class="w-full h-48 rounded-2xl border border-gray-300 z-10"></div>
-                        <div class="grid grid-cols-2 gap-2 mt-1.5">
-                            <input type="text" id="newStoreLat" readonly placeholder="Latitude" class="rounded-lg bg-gray-100 border border-gray-200 px-2.5 py-1.5 text-xs text-gray-600" />
-                            <input type="text" id="newStoreLng" readonly placeholder="Longitude" class="rounded-lg bg-gray-100 border border-gray-200 px-2.5 py-1.5 text-xs text-gray-600" />
-                        </div>
-                    </div>
-
-                    <label class="flex items-start gap-2.5 text-xs text-gray-700 cursor-pointer">
-                        <input type="checkbox" id="newStoreAcceptTerms" required class="mt-0.5 w-4 h-4 rounded text-emerald-600" />
-                        <span>Declaro que os dados, CPF/CNPJ e preços informados são reais e de responsabilidade do estabelecimento.</span>
-                    </label>
-
-                    <button type="submit" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-md transition">
-                        Salvar Loja e Gerar PIN
-                    </button>
-                </form>
-
-                <!-- TELA DE CONFIRMAÇÃO DO PIN APÓS CADASTRO -->
-                <div id="createdStorePinBox" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 space-y-3 text-center">
-                    <div class="flex items-center justify-center gap-2 text-emerald-800 font-extrabold text-base">
-                        <i class="fa-solid fa-key"></i>
-                        <span>Loja cadastrada! Guarde seu PIN único</span>
-                    </div>
-                    <p id="createdStoreSummaryText" class="text-xs text-gray-700 leading-relaxed"></p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div class="bg-white rounded-2xl border border-emerald-200 py-3 px-4 flex flex-col items-center justify-center">
-                            <div class="text-[11px] uppercase tracking-wider font-extrabold text-gray-500">PIN DA SUA LOJA</div>
-                            <div id="createdStorePinValue" class="text-3xl font-black tracking-widest text-emerald-700 mt-0.5"></div>
-                        </div>
-                        <div class="bg-white rounded-2xl border border-amber-300 py-3 px-3.5 flex flex-col items-center justify-center gap-1.5">
-                            <div class="text-[11px] uppercase tracking-wider font-extrabold text-amber-900">CHAVE PIX PAGAMENTO</div>
-                            <input
-                                type="text"
-                                id="createdStorePixDisplay"
-                                readonly
-                                value="43999341218"
-                                onclick="this.select()"
-                                class="w-full text-center bg-amber-50/70 border border-amber-200 rounded-lg px-2 py-1 text-xs font-extrabold text-gray-900 focus:outline-none select-all"
-                            />
-                            <button
-                                type="button"
-                                id="copyPixKeyBtn"
-                                onclick="copyMerchantPixKey()"
-                                class="w-full py-1.5 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition"
-                            >
-                                <i class="fa-regular fa-copy"></i>
-                                <span id="copyPixKeyBtnText">Copiar Chave Pix</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- BLOCO DE ATIVAÇÃO PENDENTE -->
-                    <div id="createdStoreMasterActivationBox" class="hidden rounded-2xl border border-amber-300 bg-amber-50 p-3.5 space-y-2.5 text-left">
-                        <div class="flex items-center gap-1.5 text-xs font-extrabold text-amber-950">
-                            <i class="fa-solid fa-crown text-amber-600"></i>
-                            <span id="createdStoreMasterTitle">Ativação Pendente • Plano Master 2 (10 ofertas)</span>
-                        </div>
-                        <p class="text-xs text-amber-900 leading-relaxed">
-                            Para liberar suas publicações no mapa, envie a solicitação de ativação no WhatsApp do suporte e encaminhe o comprovante de pagamento em seguida.
-                        </p>
-                        <a id="requestMasterWhatsappLink" href="#" target="_blank" rel="noopener noreferrer"
-                           class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:brightness-105 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition">
-                            <i class="fa-brands fa-whatsapp text-sm"></i>
-                            <span>Solicitar Ativação no WhatsApp</span>
-                        </a>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-2.5 pt-1">
-                        <a id="sendPinWhatsappLink" href="#" target="_blank" rel="noopener noreferrer"
-                           class="py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition">
-                            <i class="fa-brands fa-whatsapp text-sm"></i>
-                            <span>Salvar PIN no WhatsApp</span>
-                        </a>
-                        <button type="button" onclick="continueToOfferAfterPin()"
-                                class="py-3 px-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-extrabold transition">
-                            Continuar
-                        </button>
-                    </div>
-                </div>
-
-                <!-- ABA 3: SUPORTE & PLANOS -->
-                <div id="supportTabBox" class="hidden space-y-3">
-                    <div class="rounded-2xl border border-gray-200 bg-gray-50 p-3.5 space-y-2">
-                        <div class="text-xs font-extrabold text-gray-900 uppercase tracking-wider">Modalidades &amp; Planos</div>
-                        <div class="text-xs text-gray-700 space-y-1">
-                            <div>• <strong>Free (90d):</strong> 1 oferta/dia por 90 dias, vitrine, pino simples no mapa e botão de WhatsApp.</div>
-                            <div>• <strong>Básico (05 ofertas • R$ 39,90 mensais):</strong> até 5 ofertas ativas, Traçar Rota (GPS), WhatsApp e edição/exclusão de ofertas.</div>
-                            <div>• <strong>Master 2 (10 ofertas • R$ 59,90 mensais):</strong> tudo do Básico + destaque dourado com estrela no mapa e prioridade no topo da lista.</div>
-                            <div>• <strong>Master 1 (15 ofertas • R$ 89,90 mensais):</strong> tudo do Master 2 + agendamento automático de ofertas e destaque máximo na vitrine.</div>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 gap-2">
-                        <button type="button" onclick="requestMasterPlanFromSupport('basico')"
-                                class="w-full py-2.5 px-3.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-left flex items-center justify-between transition">
-                            <span class="text-xs font-extrabold text-gray-900">Básico (05 ofertas • R$ 39,90 mensais)</span>
-                            <span class="text-xs font-bold text-emerald-700">Solicitar →</span>
-                        </button>
-                        <button type="button" onclick="requestMasterPlanFromSupport('master_2')"
-                                class="w-full py-2.5 px-3.5 rounded-xl border border-amber-300 bg-amber-50/60 hover:bg-amber-50 text-left flex items-center justify-between transition">
-                            <span class="text-xs font-extrabold text-amber-950">Master 2 (10 ofertas • R$ 59,90 mensais)</span>
-                            <span class="text-xs font-bold text-amber-800">Solicitar →</span>
-                        </button>
-                        <button type="button" onclick="requestMasterPlanFromSupport('master_1')"
-                                class="w-full py-2.5 px-3.5 rounded-xl border border-amber-300 bg-amber-50/60 hover:bg-amber-50 text-left flex items-center justify-between transition">
-                            <span class="text-xs font-extrabold text-amber-950">Master 1 (15 ofertas • R$ 89,90 mensais)</span>
-                            <span class="text-xs font-bold text-amber-800">Solicitar →</span>
-                        </button>
-                    </div>
-
-                    <a href="https://wa.me/5543999341218?text=Ol%C3%A1!%20Preciso%20de%20suporte%20no%20OnT%C3%A1Baratto."
-                       target="_blank" rel="noopener noreferrer"
-                       class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition">
-                        <i class="fa-brands fa-whatsapp text-base"></i>
-                        <span>Falar com o Suporte • (43) 99934-1218</span>
-                    </a>
-                </div>
-            </div>
+    <main class="main">
+      <div class="content-wrap">
+        <!-- BANNER DE ALERTA DE PAGAMENTOS VENCIDOS / VENCENDO HOJE -->
+        <div id="alertaPagamentosBanner" class="alerta-banner">
+          <strong id="alertaPagamentosTitulo">Atenção com pagamentos da oficina</strong>
+          <div id="alertaPagamentosDetalhe" style="margin-top:4px;font-size:0.9rem"></div>
+          <div class="alerta-banner-acoes">
+            <button class="btn btn-danger" style="padding:7px 12px;font-size:0.84rem" onclick="irParaPagamentosPendentes()">Ver Pagamentos Agora</button>
+            <button class="btn" style="padding:7px 12px;font-size:0.84rem;background:#64748b" onclick="dispensarBannerPagamentos()">Ocultar aviso</button>
+          </div>
         </div>
-    </div>
 
-    <!-- MODAL ADMINISTRATIVO -->
-    <div id="adminModal" class="hidden fixed inset-0 z-[9999] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-5 space-y-4 max-h-[88vh] overflow-y-auto text-sm">
-            <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-                <h3 class="text-lg font-extrabold text-gray-900">Painel de Gestão</h3>
-                <button type="button" onclick="closeAdminModal()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+        <!-- ABA 1: AGENDA -->
+        <section id="tab-agenda">
+          <h1>Agenda de Serviços — Terra Auto Elétrica</h1>
+          <div class="card">
+            <h3>Novo Agendamento</h3>
+            <div class="grid-3">
+              <div>
+                <label>Veículo / Cliente</label>
+                <select id="agVeiculo"></select>
+              </div>
+              <div>
+                <label>Data e Hora</label>
+                <input type="datetime-local" id="agDataHora" />
+              </div>
+              <div>
+                <label>Serviço Previsto</label>
+                <input type="text" id="agServico" placeholder="EX: REVISÃO ALTERNADOR / BATERIA" />
+              </div>
+            </div>
+            <label>Observações do Gerente</label>
+            <input type="text" id="agObs" placeholder="EX: CLIENTE TRAZ PEÇA / PRIORIDADE MANHÃ" />
+            <button class="btn" onclick="salvarAgendamento()">Salvar na Agenda</button>
+          </div>
+
+          <div class="card">
+            <h3>Serviços Agendados</h3>
+            <table>
+              <thead>
+                <tr><th>Data/Hora</th><th>Placa / Veículo</th><th>Cliente</th><th>Serviço</th><th>Status</th><th>Ação</th></tr>
+              </thead>
+              <tbody id="listaAgenda"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ABA 2: ORDENS DE SERVIÇO -->
+        <section id="tab-os" style="display:none">
+          <h1>Ordens de Serviço — Terra Auto Elétrica</h1>
+          <div class="card">
+            <h3>Emitir Nova Ordem de Serviço</h3>
+            <div class="grid-3">
+              <div>
+                <label>Veículo / Cliente</label>
+                <select id="osVeiculo"></select>
+              </div>
+              <div>
+                <label>KM Atual na OS (Dia do Serviço)</label>
+                <input type="text" id="osKm" placeholder="EX: 118.950" />
+              </div>
+              <div>
+                <label>Valor Total (R$)</label>
+                <input type="number" step="0.01" id="osValor" placeholder="Ex: 350.00" />
+              </div>
+            </div>
+            <label>Defeito Relatado / Diagnóstico</label>
+            <textarea id="osDefeito" rows="2" placeholder="EX: CARRO SEM CARGA NO ALTERNADOR, LUZ DA BATERIA ACESA NO PAINEL."></textarea>
+            <label>Peças e Mão de Obra Detalhados</label>
+            <textarea id="osItens" rows="2" placeholder="EX: REPARO PLACA DE DIODOS + ROLAMENTOS (R$ 190,00) | MÃO DE OBRA REVISÃO ALTERNADOR (R$ 160,00)"></textarea>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button type="button" id="btnSalvarOS" class="btn" onclick="criarOS(false)">Salvar OS (Revisar Antes)</button>
+              <button type="button" id="btnSalvarEnviarOS" class="btn btn-green" onclick="criarOS(true)">Salvar e Enviar WhatsApp</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Ordens de Serviço Emitidas</h3>
+            <table>
+              <thead>
+                <tr><th>Nº OS</th><th>Veículo / Cliente</th><th>KM na OS</th><th>Valor</th><th>Status</th><th>Ações / WhatsApp</th><th>Histórico</th></tr>
+              </thead>
+              <tbody id="listaOS"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ABA 3: CLIENTES & VEÍCULOS -->
+        <section id="tab-clientes" style="display:none">
+          <h1>Clientes & Veículos — Terra Auto Elétrica</h1>
+          <div class="card" id="cardCadastroCliente">
+            <h3 id="tituloFormCliente">Cadastrar Cliente e Veículo</h3>
+            <div class="grid-3">
+              <div><label>Nome do Cliente</label><input type="text" id="clNome" placeholder="EX: JOÃO DA SILVA" /></div>
+              <div><label>WhatsApp (com DDD)</label><input type="text" id="clFone" placeholder="EX: 43999998888" /></div>
+              <div><label>Placa do Veículo</label><input type="text" id="clPlaca" placeholder="EX: ABC1D23" /></div>
+              <div><label>Modelo / Marca</label><input type="text" id="clModelo" placeholder="EX: FIAT STRADA 1.4" /></div>
+              <div><label>Ano</label><input type="text" id="clAno" placeholder="EX: 2018" /></div>
+              <div><label>KM Inicial (1º Cadastro)</label><input type="text" id="clKm" placeholder="EX: 112.400" /></div>
+            </div>
+            <button class="btn" onclick="salvarClienteVeiculo()">Cadastrar Cliente e Veículo</button>
+          </div>
+
+          <div class="card">
+            <label>Buscar por Placa ou Cliente</label>
+            <input type="text" id="buscaPlaca" placeholder="DIGITE A PLACA OU NOME PARA FILTRAR..." oninput="renderClientes()" />
+            <table>
+              <thead>
+                <tr><th>Placa</th><th>Veículo</th><th>Cliente</th><th>WhatsApp</th><th>KM Inicial</th><th>Ações</th></tr>
+              </thead>
+              <tbody id="listaClientes"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ABA 4: PAGAMENTOS AGENDADOS -->
+        <section id="tab-pagamentos" style="display:none">
+          <h1>Pagamentos Agendados — Terra Auto Elétrica</h1>
+
+          <div class="card">
+            <div class="grid-4">
+              <div class="resumo-box">
+                <small>Vencidos (Atrasados)</small>
+                <strong id="resumoVencidos" style="color:#b91c1c">R$ 0,00 (0)</strong>
+              </div>
+              <div class="resumo-box">
+                <small>Vencem Hoje</small>
+                <strong id="resumoHoje" style="color:#c2410c">R$ 0,00 (0)</strong>
+              </div>
+              <div class="resumo-box">
+                <small>A Vencer (Pendentes)</small>
+                <strong id="resumoAVencer" style="color:#0369a1">R$ 0,00 (0)</strong>
+              </div>
+              <div class="resumo-box">
+                <small>Pagos</small>
+                <strong id="resumoPagos" style="color:#15803d">R$ 0,00 (0)</strong>
+              </div>
             </div>
 
-            <div id="adminLoginBox" class="space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                    <label class="block text-sm font-bold text-gray-700">Digite o PIN Administrativo</label>
-                    <button type="button" onclick="toggleAdminPinRecovery()" class="text-xs font-extrabold text-amber-700 hover:text-amber-800 underline">
-                        Esqueci o PIN
-                    </button>
-                </div>
-                <input type="password" id="adminPinInput" inputmode="numeric" maxlength="8" placeholder="••••••" onkeydown="if(event.key==='Enter'){event.preventDefault();unlockAdminPanel();}" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-base tracking-widest" />
-                <button type="button" onclick="unlockAdminPanel()" class="w-full py-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-bold transition">Entrar</button>
-
-                <div id="adminPinRecoveryBox" class="hidden rounded-2xl border border-amber-300 bg-amber-50 p-3.5 space-y-2.5 text-xs">
-                    <div class="font-extrabold text-amber-950 flex items-center gap-1.5">
-                        <i class="fa-solid fa-key text-amber-600"></i>
-                        <span>Recuperação do PIN Administrativo</span>
-                    </div>
-                    <p class="text-amber-900 leading-relaxed">
-                        Envie o PIN atual cadastrado para o WhatsApp oficial da gestão ou informe o WhatsApp administrativo para redefinir um novo PIN.
-                    </p>
-                    <a id="adminRecoverWhatsappLink" href="https://wa.me/5543999341218?text=Ol%C3%A1!%20Solicitando%20recupera%C3%A7%C3%A3o%20do%20PIN%20Administrativo%20do%20OnT%C3%A1Baratto." target="_blank" rel="noopener noreferrer" onclick="prepareAdminPinWhatsappRecovery()"
-                       class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition">
-                        <i class="fa-brands fa-whatsapp text-sm"></i>
-                        <span>Enviar PIN atual no WhatsApp Admin</span>
-                    </a>
-                    <div class="pt-2 border-t border-amber-200/80 space-y-2">
-                        <label class="block font-bold text-amber-950">Ou redefinir agora (confirme o WhatsApp Admin com DDD):</label>
-                        <input type="tel" id="adminRecoveryPhoneInput" inputmode="numeric" placeholder="Ex: 43999341218" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-semibold text-gray-900" />
-                        <div class="grid grid-cols-2 gap-2">
-                            <input type="password" id="adminRecoveryNewPinInput" inputmode="numeric" maxlength="8" placeholder="Novo PIN (4 a 8 dígitos)" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-semibold text-gray-900" />
-                            <button type="button" onclick="resetAdminPinWithPhone()" class="w-full py-2 px-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white font-extrabold text-xs transition">
-                                Salvar Novo PIN
-                            </button>
-                        </div>
-                    </div>
-                </div>
+            <h3>Agendar Novo Pagamento da Oficina</h3>
+            <div class="grid-3">
+              <div>
+                <label>Fornecedor / Descrição do Pagamento</label>
+                <input type="text" id="pgDescricao" placeholder="EX: DISTRIBUIDORA DE PEÇAS / ENERGIA / ALUGUEL" />
+              </div>
+              <div>
+                <label>Categoria</label>
+                <select id="pgCategoria">
+                  <option value="PEÇAS / FORNECEDORES">PEÇAS / FORNECEDORES</option>
+                  <option value="CONTAS FIXAS">CONTAS FIXAS (ÁGUA / LUZ / INTERNET)</option>
+                  <option value="IMPOSTOS / TAXAS">IMPOSTOS / TAXAS</option>
+                  <option value="FERRAMENTAS / MANUTENÇÃO">FERRAMENTAS / MANUTENÇÃO</option>
+                  <option value="OUTROS">OUTROS</option>
+                </select>
+              </div>
+              <div>
+                <label>Valor (R$)</label>
+                <input type="number" step="0.01" id="pgValor" placeholder="Ex: 420.00" />
+              </div>
             </div>
 
-            <div id="adminUnlockedBox" class="hidden space-y-4">
-                <div id="adminTelemetryCard" class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="text-xs font-extrabold text-emerald-950 uppercase tracking-wider flex items-center gap-1.5">
-                            <i class="fa-solid fa-chart-line text-emerald-600"></i>
-                            <span>Instalações &amp; Uso do App</span>
-                        </div>
-                        <button type="button" onclick="loadAdminTelemetryStats()" class="px-2 py-1 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-200 text-[11px] font-bold text-emerald-800 transition" title="Atualizar contadores">
-                            <i class="fa-solid fa-rotate"></i>
-                        </button>
-                    </div>
-                    <div class="grid grid-cols-3 gap-2 text-center">
-                        <div class="rounded-xl bg-white border border-emerald-100 p-2">
-                            <div id="adminInstallCountValue" class="text-lg font-black text-emerald-700 leading-tight">—</div>
-                            <div class="text-[10px] font-bold text-gray-600 mt-0.5">Instalados</div>
-                        </div>
-                        <div class="rounded-xl bg-white border border-emerald-100 p-2">
-                            <div id="adminActiveDevices7dValue" class="text-lg font-black text-gray-900 leading-tight">—</div>
-                            <div class="text-[10px] font-bold text-gray-600 mt-0.5">Ativos (7d)</div>
-                        </div>
-                        <div class="rounded-xl bg-white border border-emerald-100 p-2">
-                            <div id="adminTodayOpensValue" class="text-lg font-black text-amber-600 leading-tight">—</div>
-                            <div class="text-[10px] font-bold text-gray-600 mt-0.5">Hoje</div>
-                        </div>
-                    </div>
-                    <div id="adminTelemetryStatusText" class="text-[11px] text-emerald-900/80">
-                        Contagem via Supabase por dispositivo único.
-                    </div>
-                </div>
-
-                <div id="adminPendingActivationBox" class="hidden rounded-2xl border border-amber-300 bg-amber-50/90 p-3.5 space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="text-xs font-extrabold text-amber-950 uppercase tracking-wider flex items-center gap-1.5">
-                            <i class="fa-solid fa-bell text-amber-600"></i>
-                            <span>Solicitações Pendentes</span>
-                        </div>
-                        <span id="adminPendingCountBadge" class="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[11px] font-extrabold">0</span>
-                    </div>
-                    <div id="adminPendingActivationList" class="space-y-2"></div>
-                </div>
-
-                <div>
-                    <h4 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider mb-2">Lojas Cadastradas, PINs &amp; Planos</h4>
-                    <div id="adminStoresList" class="divide-y divide-gray-100 max-h-60 overflow-y-auto"></div>
-                </div>
-
-                <div class="pt-3 border-t border-gray-100 space-y-2">
-                    <h4 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider flex items-center gap-1.5">
-                        <i class="fa-solid fa-shield-halved text-gray-600"></i>
-                        <span>Segurança • PIN Administrativo</span>
-                    </h4>
-                    <div class="flex items-center gap-2">
-                        <input type="password" id="adminChangePinInput" inputmode="numeric" maxlength="8" placeholder="Novo PIN (4 a 8 dígitos)" class="flex-1 rounded-xl border border-gray-300 px-3 py-2 text-xs font-semibold" />
-                        <button type="button" onclick="saveCustomAdminPinFromPanel()" class="px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-extrabold shrink-0 transition">
-                            Atualizar PIN
-                        </button>
-                    </div>
-                    <p class="text-[11px] text-gray-500">PIN atual ativo: <strong id="adminCurrentPinMasked">••••••</strong></p>
-                </div>
-
-                <form onsubmit="handleAddCity(event)" class="pt-3 border-t border-gray-100 space-y-2.5">
-                    <h4 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider">Adicionar Cidade</h4>
-                    <input type="text" id="newCityName" placeholder="Nome da cidade" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" />
-                    <div class="grid grid-cols-2 gap-2">
-                        <input type="text" id="newCityLat" placeholder="Latitude (ex: -22.82)" class="rounded-xl border border-gray-300 px-3 py-2 text-sm" />
-                        <input type="text" id="newCityLng" placeholder="Longitude (ex: -51.59)" class="rounded-xl border border-gray-300 px-3 py-2 text-sm" />
-                    </div>
-                    <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Adicionar Cidade</button>
-                </form>
+            <div class="grid-3">
+              <div>
+                <label>Data do 1º Vencimento</label>
+                <input type="date" id="pgVencimento" />
+              </div>
+              <div>
+                <label>Parcelas (meses)</label>
+                <input type="number" min="1" max="60" id="pgParcelas" value="1" />
+              </div>
+              <div>
+                <label>Observação (opcional)</label>
+                <input type="text" id="pgObs" placeholder="EX: BOLETO BANCO / PIX COMBINADO" />
+              </div>
             </div>
+
+            <button class="btn btn-green" onclick="salvarPagamentoAgendado()">Salvar Pagamento Agendado</button>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+              <h3 style="margin:0">Lista de Pagamentos Agendados</h3>
+              <div style="display:flex;gap:8px;align-items:center">
+                <label for="filtroPagamentos" style="margin:0">Mostrar:</label>
+                <select id="filtroPagamentos" style="width:auto;margin:0" onchange="renderPagamentos()">
+                  <option value="pendentes">Pendentes (Vencidos, Hoje e A Vencer)</option>
+                  <option value="urgentes">Apenas Vencidos e Vencendo Hoje</option>
+                  <option value="pagos">Pagos</option>
+                  <option value="todos">Todos</option>
+                </select>
+              </div>
+            </div>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>Vencimento</th>
+                  <th>Descrição / Observação</th>
+                  <th>Categoria</th>
+                  <th>Valor</th>
+                  <th>Situação</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="listaPagamentos"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <footer class="rodape-sistema">
+        Sistema desenvolvido por Ednaldo Terra — Todos os direitos reservados.
+      </footer>
+    </main>
+  </div>
+
+  <footer id="loginFooter" class="rodape-sistema">
+    Sistema desenvolvido por Ednaldo Terra — Todos os direitos reservados.
+  </footer>
+
+  <!-- MODAL EDITAR PAGAMENTO AGENDADO -->
+  <div id="modalEditarPagamento" class="modal-bg" onclick="if(event.target===this) fecharModalEditarPagamento()">
+    <div class="modal">
+      <h3 style="margin-top:0">Editar Pagamento Agendado</h3>
+      <div class="grid-2">
+        <div>
+          <label>Fornecedor / Descrição</label>
+          <input type="text" id="editPgDescricao" />
         </div>
+        <div>
+          <label>Categoria</label>
+          <select id="editPgCategoria">
+            <option value="PEÇAS / FORNECEDORES">PEÇAS / FORNECEDORES</option>
+            <option value="CONTAS FIXAS">CONTAS FIXAS (ÁGUA / LUZ / INTERNET)</option>
+            <option value="IMPOSTOS / TAXAS">IMPOSTOS / TAXAS</option>
+            <option value="FERRAMENTAS / MANUTENÇÃO">FERRAMENTAS / MANUTENÇÃO</option>
+            <option value="OUTROS">OUTROS</option>
+          </select>
+        </div>
+        <div>
+          <label>Valor (R$)</label>
+          <input type="number" step="0.01" id="editPgValor" />
+        </div>
+        <div>
+          <label>Data de Vencimento</label>
+          <input type="date" id="editPgVencimento" />
+        </div>
+      </div>
+      <label>Observação (opcional)</label>
+      <input type="text" id="editPgObs" />
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn btn-green" onclick="salvarEdicaoPagamento()">Salvar Alterações</button>
+        <button class="btn" style="background:#64748b" onclick="fecharModalEditarPagamento()">Cancelar</button>
+      </div>
     </div>
+  </div>
 
-    <!-- TOAST DE NOTIFICAÇÃO -->
-    <div id="toastNotification" style="top: calc(5.6rem + var(--safe-top));" class="opacity-0 pointer-events-none fixed left-1/2 -translate-x-1/2 z-[10000] bg-gray-900/95 text-white text-sm font-bold px-4 py-2.5 rounded-full shadow-xl transition-opacity duration-300 max-w-[92vw] text-center">
-        <span id="toastMessage"></span>
+  <!-- MODAL ALERTA INICIAL DE PAGAMENTOS -->
+  <div id="modalAlertaPagamentos" class="modal-bg" onclick="if(event.target===this) fecharModalAlertaPagamentos()">
+    <div class="modal">
+      <h3 style="margin-top:0;color:#b91c1c">⚠️ Alerta de Pagamentos da Oficina</h3>
+      <p id="modalAlertaResumo" style="font-size:0.95rem;color:#334155"></p>
+      <div id="modalAlertaLista"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+        <button class="btn btn-danger" onclick="fecharModalAlertaPagamentos(); irParaPagamentosPendentes();">Abrir Pagamentos Agendados</button>
+        <button class="btn" style="background:#64748b" onclick="fecharModalAlertaPagamentos()">Fechar Aviso</button>
+      </div>
     </div>
+  </div>
 
-    <!-- SCRIPT PRINCIPAL -->
-    <script src="supabase-stores.js?v=20261215-v20"></script>
+  <!-- MODAL EDITAR CLIENTE E VEÍCULO -->
+  <div id="modalEditarCliente" class="modal-bg" onclick="if(event.target===this) fecharModalCliente()">
+    <div class="modal">
+      <h3 style="margin-top:0">Editar Cadastro de Cliente / Veículo</h3>
+      <div class="aviso-info">
+        Alterações de <strong>WhatsApp</strong> valem automaticamente para os próximos envios de OS. Se o cliente trouxe <strong>outro veículo</strong>, use o botão <strong>"+ Veículo"</strong> na lista para criar um cadastro novo sem apagar o veículo anterior.
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Nome do Cliente</label>
+          <input type="text" id="editClNome" />
+        </div>
+        <div>
+          <label>WhatsApp (com DDD)</label>
+          <input type="text" id="editClFone" />
+        </div>
+        <div>
+          <label>Placa do Veículo</label>
+          <input type="text" id="editClPlaca" />
+        </div>
+        <div>
+          <label>Modelo / Marca</label>
+          <input type="text" id="editClModelo" />
+        </div>
+        <div>
+          <label>Ano</label>
+          <input type="text" id="editClAno" />
+        </div>
+        <div>
+          <label>KM Inicial (1º Cadastro)</label>
+          <input type="text" id="editClKm" />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn btn-green" onclick="salvarEdicaoCliente()">Salvar Alterações</button>
+        <button class="btn" style="background:#64748b" onclick="fecharModalCliente()">Cancelar</button>
+      </div>
+    </div>
+  </div>
 
-    <!-- ABAS, VITRINE, SERVICE WORKER E POP-UP DE INSTALAÇÃO -->
-    <script>
-        
-        // === SEGURANÇA & RECUPERAÇÃO DO PIN ADMINISTRATIVO (SELF-CONTAINED) ===
-        const ADMIN_DEFAULT_PIN_SAFE = "947825";
-        const ADMIN_PIN_STORAGE_KEY_SAFE = "ontabaratto_admin_pin_v2";
-        const ADMIN_SUPPORT_WA_SAFE = "5543999341218";
+  <!-- MODAL EDITAR ORDEM DE SERVIÇO -->
+  <div id="modalEditarOS" class="modal-bg" onclick="if(event.target===this) fecharModalEdicao()">
+    <div class="modal">
+      <h3 id="modalEditTitulo" style="margin-top:0">Editar Ordem de Serviço</h3>
+      <p style="font-size:0.85rem;color:#64748b;margin-top:-6px">Altere os dados antes de encaminhar o link de aprovação pelo WhatsApp.</p>
 
-        window.getActiveAdminPin = function () {
-            try {
-                const saved = localStorage.getItem(ADMIN_PIN_STORAGE_KEY_SAFE);
-                if (saved && /^\d{4,8}$/.test(saved.trim())) {
-                    return saved.trim();
+      <div class="grid-3">
+        <div>
+          <label>Veículo / Cliente</label>
+          <select id="editOsVeiculo"></select>
+        </div>
+        <div>
+          <label>KM Atual na OS</label>
+          <input type="text" id="editOsKm" placeholder="EX: 118.950" />
+        </div>
+        <div>
+          <label>Valor Total (R$)</label>
+          <input type="number" step="0.01" id="editOsValor" placeholder="Ex: 350.00" />
+        </div>
+      </div>
+
+      <label>Defeito Relatado / Diagnóstico</label>
+      <textarea id="editOsDefeito" rows="2"></textarea>
+
+      <label>Peças e Mão de Obra Detalhados</label>
+      <textarea id="editOsItens" rows="3"></textarea>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn" onclick="salvarEdicaoOS(false)">Salvar Alterações</button>
+        <button class="btn btn-green" onclick="salvarEdicaoOS(true)">Salvar e Enviar WhatsApp</button>
+        <button class="btn" style="background:#64748b" onclick="fecharModalEdicao()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL HISTÓRICO E MENSAGENS DA OS -->
+  <div id="modalHist" class="modal-bg" onclick="if(event.target===this) fecharModal()">
+    <div class="modal">
+      <h3 id="modalTitulo">Histórico da OS</h3>
+      <div id="modalKmResumo" class="aviso-info"></div>
+      <div id="modalHistoricoLista"></div>
+      <hr style="margin:16px 0;border:none;border-top:1px solid #e2e8f0" />
+      <label>Registrar Nota ou Resposta do Cliente no Histórico</label>
+      <input type="text" id="novaNotaHist" placeholder="EX: CLIENTE CONFIRMOU POR TELEFONE / PEDIRÁ PEÇA ORIGINAL" />
+      <button class="btn" onclick="adicionarNotaHistorico()">Salvar no Histórico</button>
+      <button class="btn" style="background:#64748b;margin-left:8px" onclick="fecharModal()">Fechar</button>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+
+    function paraCaixaAlta(valor) {
+      return String(valor ?? "").trim().toUpperCase();
+    }
+
+    // Força caixa alta enquanto o usuário digita nos campos de texto do sistema (mantendo login e senha inalterados)
+    document.addEventListener("input", (event) => {
+      const el = event.target;
+      if (!el || el.id === "loginEmail" || el.id === "loginPass" || el.id === "novaSenhaInput" || el.id === "confirmarNovaSenhaInput") return;
+      const isTexto = (el.tagName === "INPUT" && el.type === "text") || el.tagName === "TEXTAREA";
+      if (!isTexto) return;
+
+      const inicio = el.selectionStart;
+      const fim = el.selectionEnd;
+      const convertido = el.value.toUpperCase();
+      if (el.value !== convertido) {
+        el.value = convertido;
+        if (inicio !== null && fim !== null) {
+          el.setSelectionRange(inicio, fim);
+        }
+      }
+    });
+
+    const CHAVE_AGENDA_OCULTA = "terraos_agenda_ocultos";
+    let clientesCache = [];
+    let pagamentosCache = [];
+    let alertaInicialExibido = false;
+    let modoRecuperacaoSenha = false;
+    let pagamentoEditandoId = null;
+    let osAtualModal = null;
+    let osEditandoId = null;
+    let clienteEditandoId = null;
+    let criandoOS = false;
+
+    function getAgendamentosOcultos() {
+      try {
+        const raw = localStorage.getItem(CHAVE_AGENDA_OCULTA);
+        const arr = JSON.parse(raw || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function ocultarAgendamentoConvertido(agId) {
+      const item = (window.agendaListaCache || []).find(ag => String(ag.id) === String(agId));
+      if (!item || item.status !== "Convertido em OS") return;
+      const ocultos = new Set(getAgendamentosOcultos().map(String));
+      ocultos.add(String(agId));
+      localStorage.setItem(CHAVE_AGENDA_OCULTA, JSON.stringify([...ocultos]));
+      carregarAgenda();
+    }
+
+    async function fazerLogin() {
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPass").value;
+      const msgEl = document.getElementById("loginMsg");
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        msgEl.style.color = "#dc2626";
+        msgEl.textContent = "Falha no login: " + error.message;
+      } else {
+        modoRecuperacaoSenha = false;
+        iniciarApp();
+      }
+    }
+
+    async function recuperarSenha() {
+      const email = document.getElementById("loginEmail").value.trim();
+      const msgEl = document.getElementById("loginMsg");
+      if (!email) {
+        msgEl.style.color = "#dc2626";
+        msgEl.textContent = "Digite o e-mail cadastrado acima para receber o link de recuperação.";
+        return;
+      }
+
+      const redirectTo = window.location.href.split("?")[0].split("#")[0];
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) {
+        msgEl.style.color = "#dc2626";
+        msgEl.textContent = "Erro ao enviar e-mail: " + error.message;
+      } else {
+        msgEl.style.color = "#15803d";
+        msgEl.textContent = "E-mail de recuperação enviado! Abra sua caixa de entrada (ou spam) e clique no link.";
+      }
+    }
+
+    async function salvarNovaSenha() {
+      const password = document.getElementById("novaSenhaInput").value;
+      const confirmacao = document.getElementById("confirmarNovaSenhaInput").value;
+      const msgEl = document.getElementById("loginMsg");
+
+      if (!password || password.length < 6) {
+        msgEl.style.color = "#dc2626";
+        msgEl.textContent = "A nova senha deve ter pelo menos 6 caracteres.";
+        return;
+      }
+
+      if (password !== confirmacao) {
+        msgEl.style.color = "#dc2626";
+        msgEl.textContent = "A confirmação não confere com a nova senha digitada.";
+        return;
+      }
+
+      const { error } = await supabaseClient.auth.updateUser({ password });
+      if (error) {
+        msgEl.style.color = "#dc2626";
+        msgEl.textContent = "Erro ao atualizar senha: " + error.message;
+      } else {
+        modoRecuperacaoSenha = false;
+        document.getElementById("resetPassBox").style.display = "none";
+        document.getElementById("novaSenhaInput").value = "";
+        document.getElementById("confirmarNovaSenhaInput").value = "";
+        if (window.location.hash.includes("type=recovery")) {
+          history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+        msgEl.style.color = "#15803d";
+        msgEl.textContent = "Senha alterada com sucesso! Entrando no sistema...";
+        setTimeout(() => iniciarApp(), 900);
+      }
+    }
+
+    function ativarTelaRecuperacaoSenha() {
+      modoRecuperacaoSenha = true;
+      document.getElementById("loginScreen").style.display = "block";
+      const loginFooter = document.getElementById("loginFooter");
+      if (loginFooter) loginFooter.style.display = "block";
+      document.getElementById("appScreen").style.display = "none";
+      document.getElementById("resetPassBox").style.display = "block";
+      const msgEl = document.getElementById("loginMsg");
+      msgEl.style.color = "#0369a1";
+      msgEl.textContent = "Link validado! Digite e confirme sua nova senha abaixo.";
+    }
+
+    supabaseClient.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        ativarTelaRecuperacaoSenha();
+      }
+    });
+
+    async function sair() {
+      await supabaseClient.auth.signOut();
+      location.reload();
+    }
+
+    async function iniciarApp() {
+      if (modoRecuperacaoSenha) return;
+      document.getElementById("loginScreen").style.display = "none";
+      const loginFooter = document.getElementById("loginFooter");
+      if (loginFooter) loginFooter.style.display = "none";
+      document.getElementById("appScreen").style.display = "flex";
+      await carregarClientes();
+      await carregarAgenda();
+      await carregarOS();
+      await carregarPagamentos(true);
+    }
+
+    if (window.location.hash.includes("type=recovery")) {
+      ativarTelaRecuperacaoSenha();
+    } else {
+      supabaseClient.auth.getSession().then(({ data }) => {
+        if (data.session && !modoRecuperacaoSenha) iniciarApp();
+      });
+    }
+
+    function trocarAba(aba, btn) {
+      ["agenda", "os", "clientes", "pagamentos"].forEach(t => {
+        document.getElementById("tab-" + t).style.display = t === aba ? "block" : "none";
+      });
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      if (btn) {
+        btn.classList.add("active");
+      } else {
+        const mapaIdx = { agenda: 0, os: 1, clientes: 2, pagamentos: 3 };
+        const navs = document.querySelectorAll(".nav-btn");
+        if (mapaIdx[aba] !== undefined && navs[mapaIdx[aba]]) {
+          navs[mapaIdx[aba]].classList.add("active");
+        }
+      }
+    }
+
+    function irParaPagamentosPendentes() {
+      document.getElementById("filtroPagamentos").value = "urgentes";
+      renderPagamentos();
+      trocarAba("pagamentos");
+    }
+
+    function dispensarBannerPagamentos() {
+      document.getElementById("alertaPagamentosBanner").style.display = "none";
+    }
+
+    function fecharModalAlertaPagamentos() {
+      document.getElementById("modalAlertaPagamentos").style.display = "none";
+    }
+
+    function obterDataHojeIso() {
+      const agora = new Date();
+      const ano = agora.getFullYear();
+      const mes = String(agora.getMonth() + 1).padStart(2, "0");
+      const dia = String(agora.getDate()).padStart(2, "0");
+      return `${ano}-${mes}-${dia}`;
+    }
+
+    function formatarDataIsoBR(dataIso) {
+      if (!dataIso) return "-";
+      const partes = String(dataIso).split("T")[0].split("-");
+      if (partes.length !== 3) return dataIso;
+      return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    }
+
+    function adicionarMesesDataIso(dataIso, mesesAdd) {
+      const partes = String(dataIso).split("-").map(Number);
+      const anoBase = partes[0];
+      const mesIdxBase = (partes[1] || 1) - 1;
+      const diaBase = partes[2] || 1;
+
+      const alvoMesTotal = mesIdxBase + mesesAdd;
+      const anoAlvo = anoBase + Math.floor(alvoMesTotal / 12);
+      const mesIdxAlvo = ((alvoMesTotal % 12) + 12) % 12;
+      const ultimoDiaMesAlvo = new Date(anoAlvo, mesIdxAlvo + 1, 0).getDate();
+      const diaFinal = Math.min(diaBase, ultimoDiaMesAlvo);
+
+      return `${anoAlvo}-${String(mesIdxAlvo + 1).padStart(2, "0")}-${String(diaFinal).padStart(2, "0")}`;
+    }
+
+    function classificarPagamento(pg, hojeIso) {
+      if (pg.status === "Pago") {
+        return { chave: "pago", rotulo: "Pago", classeBadge: "b-aprovada" };
+      }
+      const venc = String(pg.data_vencimento || "").split("T")[0];
+      if (venc < hojeIso) {
+        return { chave: "vencido", rotulo: "Vencido", classeBadge: "b-vencido" };
+      }
+      if (venc === hojeIso) {
+        return { chave: "hoje", rotulo: "Vence Hoje", classeBadge: "b-hoje" };
+      }
+      return { chave: "avencer", rotulo: "A Vencer", classeBadge: "b-avencer" };
+    }
+
+    async function salvarPagamentoAgendado() {
+      const descricao = paraCaixaAlta(document.getElementById("pgDescricao").value);
+      const categoria = paraCaixaAlta(document.getElementById("pgCategoria").value);
+      const valor = parseFloat(document.getElementById("pgValor").value || "0");
+      const dataVencimento = document.getElementById("pgVencimento").value;
+      const parcelas = Math.max(1, Math.min(60, parseInt(document.getElementById("pgParcelas").value || "1", 10)));
+      const observacao = paraCaixaAlta(document.getElementById("pgObs").value);
+
+      if (!descricao || !dataVencimento || !(valor > 0)) {
+        return alert("Informe a descrição, um valor maior que zero e a data de vencimento.");
+      }
+
+      const linhas = [];
+      for (let i = 0; i < parcelas; i++) {
+        linhas.push({
+          descricao,
+          categoria,
+          valor,
+          data_vencimento: adicionarMesesDataIso(dataVencimento, i),
+          parcela_info: parcelas > 1 ? `PARCELA ${i + 1}/${parcelas}` : "À VISTA / ÚNICO",
+          observacao: observacao || null,
+          status: "Pendente"
+        });
+      }
+
+      const { error } = await supabaseClient.from("pagamentos_agendados").insert(linhas);
+      if (error) {
+        return alert("Erro ao salvar pagamento: " + error.message);
+      }
+
+      document.getElementById("pgDescricao").value = "";
+      document.getElementById("pgValor").value = "";
+      document.getElementById("pgVencimento").value = "";
+      document.getElementById("pgParcelas").value = "1";
+      document.getElementById("pgObs").value = "";
+
+      await carregarPagamentos(false);
+      alert(parcelas > 1 ? `${parcelas} parcelas agendadas com sucesso!` : "Pagamento agendado com sucesso!");
+    }
+
+    async function carregarPagamentos(permitirModalInicial = false) {
+      const { data, error } = await supabaseClient
+        .from("pagamentos_agendados")
+        .select("*")
+        .order("data_vencimento", { ascending: true });
+
+      if (error) {
+        console.error("Erro ao carregar pagamentos:", error.message);
+        return;
+      }
+
+      pagamentosCache = data || [];
+      renderPagamentos();
+      atualizarAlertasVencimento(permitirModalInicial);
+    }
+
+    function renderPagamentos() {
+      const hojeIso = obterDataHojeIso();
+      const filtro = document.getElementById("filtroPagamentos")?.value || "pendentes";
+
+      let totVencidos = 0, qtdVencidos = 0;
+      let totHoje = 0, qtdHoje = 0;
+      let totAVencer = 0, qtdAVencer = 0;
+      let totPagos = 0, qtdPagos = 0;
+
+      const enriquecidos = pagamentosCache.map(pg => {
+        const info = classificarPagamento(pg, hojeIso);
+        const val = Number(pg.valor || 0);
+        if (info.chave === "vencido") { totVencidos += val; qtdVencidos++; }
+        else if (info.chave === "hoje") { totHoje += val; qtdHoje++; }
+        else if (info.chave === "avencer") { totAVencer += val; qtdAVencer++; }
+        else if (info.chave === "pago") { totPagos += val; qtdPagos++; }
+        return { pg, info };
+      });
+
+      document.getElementById("resumoVencidos").textContent = `R$ ${totVencidos.toFixed(2)} (${qtdVencidos})`;
+      document.getElementById("resumoHoje").textContent = `R$ ${totHoje.toFixed(2)} (${qtdHoje})`;
+      document.getElementById("resumoAVencer").textContent = `R$ ${totAVencer.toFixed(2)} (${qtdAVencer})`;
+      document.getElementById("resumoPagos").textContent = `R$ ${totPagos.toFixed(2)} (${qtdPagos})`;
+
+      const filtrados = enriquecidos.filter(({ info }) => {
+        if (filtro === "pendentes") return info.chave !== "pago";
+        if (filtro === "urgentes") return info.chave === "vencido" || info.chave === "hoje";
+        if (filtro === "pagos") return info.chave === "pago";
+        return true;
+      });
+
+      const tbody = document.getElementById("listaPagamentos");
+      if (!filtrados.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="color:#64748b">Nenhum pagamento encontrado neste filtro.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtrados.map(({ pg, info }) => {
+        const detalheParc = pg.parcela_info ? ` <small style="color:#64748b">(${paraCaixaAlta(pg.parcela_info)})</small>` : "";
+        const detalheObs = pg.observacao ? `<br><small style="color:#64748b">${paraCaixaAlta(pg.observacao)}</small>` : "";
+        const detalhePago = pg.status === "Pago" && pg.pago_em
+          ? `<br><small style="color:#15803d">Pago em ${new Date(pg.pago_em).toLocaleDateString("pt-BR")}</small>`
+          : "";
+
+        return `
+          <tr>
+            <td><strong>${formatarDataIsoBR(pg.data_vencimento)}</strong></td>
+            <td><strong>${paraCaixaAlta(pg.descricao)}</strong>${detalheParc}${detalheObs}${detalhePago}</td>
+            <td>${paraCaixaAlta(pg.categoria || "-")}</td>
+            <td><strong>R$ ${Number(pg.valor || 0).toFixed(2)}</strong></td>
+            <td><span class="badge ${info.classeBadge}">${info.rotulo}</span></td>
+            <td>
+              <div class="acoes-os">
+                ${
+                  pg.status !== "Pago"
+                    ? `<button class="btn btn-green" style="padding:6px 10px;font-size:0.82rem" onclick="marcarPagamentoComoPago('${pg.id}')">Marcar Pago</button>`
+                    : ""
                 }
-            } catch (_) {}
-            return ADMIN_DEFAULT_PIN_SAFE;
-        };
+                <button class="btn btn-amber" style="padding:6px 10px;font-size:0.82rem" onclick="abrirEdicaoPagamento('${pg.id}')">Editar</button>
+                <button class="btn btn-danger" style="padding:6px 10px;font-size:0.82rem" onclick="excluirPagamento('${pg.id}')">Excluir</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
 
-        window.setActiveAdminPin = function (newPin) {
-            const clean = String(newPin || "").replace(/\D/g, "");
-            if (!/^\d{4,8}$/.test(clean)) return false;
-            try {
-                localStorage.setItem(ADMIN_PIN_STORAGE_KEY_SAFE, clean);
-            } catch (_) {}
-            return true;
-        };
+    function abrirEdicaoPagamento(pgId) {
+      const pg = pagamentosCache.find(item => String(item.id) === String(pgId));
+      if (!pg) return;
+      pagamentoEditandoId = pg.id;
+      document.getElementById("editPgDescricao").value = paraCaixaAlta(pg.descricao || "");
+      const catVal = paraCaixaAlta(pg.categoria || "PEÇAS / FORNECEDORES");
+      const selectCat = document.getElementById("editPgCategoria");
+      selectCat.value = [...selectCat.options].some(o => o.value === catVal) ? catVal : "PEÇAS / FORNECEDORES";
+      document.getElementById("editPgValor").value = Number(pg.valor || 0);
+      document.getElementById("editPgVencimento").value = String(pg.data_vencimento || "").split("T")[0];
+      document.getElementById("editPgObs").value = paraCaixaAlta(pg.observacao || "");
+      document.getElementById("modalEditarPagamento").style.display = "flex";
+    }
 
-        function notifyAdminSafe(msg) {
-            if (typeof showToast === "function") {
-                showToast(msg);
-                return;
-            }
-            const toast = document.getElementById("toastNotification");
-            const toastMsg = document.getElementById("toastMessage");
-            if (toast && toastMsg) {
-                toastMsg.textContent = msg;
-                toast.classList.remove("opacity-0");
-                clearTimeout(toast._t);
-                toast._t = setTimeout(() => toast.classList.add("opacity-0"), 3400);
-            } else {
-                alert(msg);
-            }
+    function fecharModalEditarPagamento() {
+      document.getElementById("modalEditarPagamento").style.display = "none";
+      pagamentoEditandoId = null;
+    }
+
+    async function salvarEdicaoPagamento() {
+      if (!pagamentoEditandoId) return;
+      const descricao = paraCaixaAlta(document.getElementById("editPgDescricao").value);
+      const categoria = paraCaixaAlta(document.getElementById("editPgCategoria").value);
+      const valor = parseFloat(document.getElementById("editPgValor").value || "0");
+      const dataVencimento = document.getElementById("editPgVencimento").value;
+      const observacao = paraCaixaAlta(document.getElementById("editPgObs").value);
+
+      if (!descricao || !dataVencimento || !(valor > 0)) {
+        return alert("Informe a descrição, um valor maior que zero e a data de vencimento.");
+      }
+
+      const { error } = await supabaseClient
+        .from("pagamentos_agendados")
+        .update({
+          descricao,
+          categoria,
+          valor,
+          data_vencimento: dataVencimento,
+          observacao: observacao || null
+        })
+        .eq("id", pagamentoEditandoId);
+
+      if (error) {
+        return alert("Erro ao atualizar pagamento: " + error.message);
+      }
+
+      fecharModalEditarPagamento();
+      await carregarPagamentos(false);
+      alert("Pagamento atualizado com sucesso!");
+    }
+
+    function atualizarAlertasVencimento(permitirModalInicial = false) {
+      const hojeIso = obterDataHojeIso();
+      const urgentes = pagamentosCache.filter(pg => {
+        if (pg.status === "Pago") return false;
+        const venc = String(pg.data_vencimento || "").split("T")[0];
+        return venc <= hojeIso;
+      });
+
+      const banner = document.getElementById("alertaPagamentosBanner");
+      if (!urgentes.length) {
+        banner.style.display = "none";
+        return;
+      }
+
+      const vencidos = urgentes.filter(pg => String(pg.data_vencimento || "").split("T")[0] < hojeIso);
+      const hoje = urgentes.filter(pg => String(pg.data_vencimento || "").split("T")[0] === hojeIso);
+      const totalUrgente = urgentes.reduce((acc, item) => acc + Number(item.valor || 0), 0);
+
+      const partes = [];
+      if (vencidos.length) partes.push(`${vencidos.length} vencido(s)`);
+      if (hoje.length) partes.push(`${hoje.length} vencendo hoje`);
+
+      document.getElementById("alertaPagamentosTitulo").textContent =
+        `⚠️ Você tem ${partes.join(" e ")} na oficina (Total: R$ ${totalUrgente.toFixed(2)})`;
+      document.getElementById("alertaPagamentosDetalhe").textContent =
+        urgentes.slice(0, 4).map(u => `• ${paraCaixaAlta(u.descricao)} (${formatarDataIsoBR(u.data_vencimento)} — R$ ${Number(u.valor || 0).toFixed(2)})`).join("   ");
+
+      banner.style.display = "block";
+
+      if (permitirModalInicial && !alertaInicialExibido) {
+        alertaInicialExibido = true;
+        document.getElementById("modalAlertaResumo").textContent =
+          `Ao abrir o sistema, foram encontrados ${partes.join(" e ")} somando R$ ${totalUrgente.toFixed(2)}:`;
+        document.getElementById("modalAlertaLista").innerHTML = urgentes.map(u => {
+          const isHoje = String(u.data_vencimento || "").split("T")[0] === hojeIso;
+          return `
+            <div class="hist-item" style="border-left-color:${isHoje ? "#ea580c" : "#dc2626"}">
+              <strong>${isHoje ? "VENCE HOJE" : "ATRASADO"}</strong> — ${formatarDataIsoBR(u.data_vencimento)}<br/>
+              <strong>${paraCaixaAlta(u.descricao)}</strong> — R$ ${Number(u.valor || 0).toFixed(2)}
+            </div>
+          `;
+        }).join("");
+        document.getElementById("modalAlertaPagamentos").style.display = "flex";
+      }
+    }
+
+    async function marcarPagamentoComoPago(pgId) {
+      const { error } = await supabaseClient
+        .from("pagamentos_agendados")
+        .update({ status: "Pago", pago_em: new Date().toISOString() })
+        .eq("id", pgId);
+
+      if (error) {
+        return alert("Erro ao dar baixa no pagamento: " + error.message);
+      }
+      await carregarPagamentos(false);
+    }
+
+    async function excluirPagamento(pgId) {
+      if (!confirm("Deseja realmente excluir este lançamento de pagamento?")) return;
+      const { error } = await supabaseClient
+        .from("pagamentos_agendados")
+        .delete()
+        .eq("id", pgId);
+
+      if (error) {
+        return alert("Erro ao excluir pagamento: " + error.message);
+      }
+      await carregarPagamentos(false);
+    }
+
+    async function salvarClienteVeiculo() {
+      const payload = {
+        nome_cliente: paraCaixaAlta(document.getElementById("clNome").value),
+        telefone_whatsapp: document.getElementById("clFone").value.replace(/\D/g, ""),
+        placa: paraCaixaAlta(document.getElementById("clPlaca").value),
+        modelo_veiculo: paraCaixaAlta(document.getElementById("clModelo").value),
+        ano: paraCaixaAlta(document.getElementById("clAno").value),
+        km_atual: paraCaixaAlta(document.getElementById("clKm").value)
+      };
+      if (!payload.nome_cliente || !payload.telefone_whatsapp || !payload.placa || !payload.modelo_veiculo) {
+        return alert("Preencha Nome, WhatsApp, Placa e Modelo.");
+      }
+      const { error } = await supabaseClient.from("clientes_veiculos").insert(payload);
+      if (error) return alert("Erro: " + error.message);
+      ["clNome", "clFone", "clPlaca", "clModelo", "clAno", "clKm"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("tituloFormCliente").textContent = "Cadastrar Cliente e Veículo";
+      await carregarClientes();
+      alert("Cliente e veículo cadastrados!");
+    }
+
+    async function carregarClientes() {
+      const { data } = await supabaseClient.from("clientes_veiculos").select("*").order("criado_em", { ascending: false });
+      clientesCache = data || [];
+      renderClientes();
+      const opcoes = clientesCache.map(c => `<option value="${c.id}">${paraCaixaAlta(c.placa)} - ${paraCaixaAlta(c.modelo_veiculo)} (${paraCaixaAlta(c.nome_cliente)})</option>`).join("");
+      document.getElementById("agVeiculo").innerHTML = opcoes;
+      document.getElementById("osVeiculo").innerHTML = opcoes;
+      document.getElementById("editOsVeiculo").innerHTML = opcoes;
+    }
+
+    function renderClientes() {
+      const filtro = (document.getElementById("buscaPlaca")?.value || "").toLowerCase();
+      const filtrados = clientesCache.filter(c =>
+        c.placa.toLowerCase().includes(filtro) ||
+        c.nome_cliente.toLowerCase().includes(filtro) ||
+        c.modelo_veiculo.toLowerCase().includes(filtro)
+      );
+      document.getElementById("listaClientes").innerHTML = filtrados.map(c => `
+        <tr>
+          <td><strong>${paraCaixaAlta(c.placa)}</strong></td>
+          <td>${paraCaixaAlta(c.modelo_veiculo)} ${c.ano ? "(" + paraCaixaAlta(c.ano) + ")" : ""}</td>
+          <td>${paraCaixaAlta(c.nome_cliente)}</td>
+          <td>${c.telefone_whatsapp}</td>
+          <td>${paraCaixaAlta(c.km_atual || "-")}</td>
+          <td>
+            <div class="acoes-os">
+              <button class="btn btn-amber" style="padding:6px 10px;font-size:0.82rem" onclick="abrirEdicaoCliente('${c.id}')">Editar</button>
+              <button class="btn" style="padding:6px 10px;font-size:0.82rem" title="Cadastrar outro veículo para este cliente" onclick="novoVeiculoParaCliente('${c.id}')">+ Veículo</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function abrirEdicaoCliente(clienteId) {
+      const c = clientesCache.find(item => item.id === clienteId);
+      if (!c) return;
+      clienteEditandoId = c.id;
+      document.getElementById("editClNome").value = paraCaixaAlta(c.nome_cliente || "");
+      document.getElementById("editClFone").value = c.telefone_whatsapp || "";
+      document.getElementById("editClPlaca").value = paraCaixaAlta(c.placa || "");
+      document.getElementById("editClModelo").value = paraCaixaAlta(c.modelo_veiculo || "");
+      document.getElementById("editClAno").value = paraCaixaAlta(c.ano || "");
+      document.getElementById("editClKm").value = paraCaixaAlta(c.km_atual || "");
+      document.getElementById("modalEditarCliente").style.display = "flex";
+    }
+
+    function fecharModalCliente() {
+      document.getElementById("modalEditarCliente").style.display = "none";
+      clienteEditandoId = null;
+    }
+
+    async function salvarEdicaoCliente() {
+      if (!clienteEditandoId) return;
+      const payload = {
+        nome_cliente: paraCaixaAlta(document.getElementById("editClNome").value),
+        telefone_whatsapp: document.getElementById("editClFone").value.replace(/\D/g, ""),
+        placa: paraCaixaAlta(document.getElementById("editClPlaca").value),
+        modelo_veiculo: paraCaixaAlta(document.getElementById("editClModelo").value),
+        ano: paraCaixaAlta(document.getElementById("editClAno").value),
+        km_atual: paraCaixaAlta(document.getElementById("editClKm").value)
+      };
+
+      if (!payload.nome_cliente || !payload.telefone_whatsapp || !payload.placa || !payload.modelo_veiculo) {
+        return alert("Preencha Nome, WhatsApp, Placa e Modelo.");
+      }
+
+      const { error } = await supabaseClient
+        .from("clientes_veiculos")
+        .update(payload)
+        .eq("id", clienteEditandoId);
+
+      if (error) {
+        return alert("Erro ao atualizar cadastro: " + error.message);
+      }
+
+      fecharModalCliente();
+      await carregarClientes();
+      await carregarAgenda();
+      await carregarOS();
+      alert("Cadastro de cliente e veículo atualizado!");
+    }
+
+    function novoVeiculoParaCliente(clienteId) {
+      const c = clientesCache.find(item => item.id === clienteId);
+      if (!c) return;
+      document.getElementById("clNome").value = paraCaixaAlta(c.nome_cliente || "");
+      document.getElementById("clFone").value = c.telefone_whatsapp || "";
+      document.getElementById("clPlaca").value = "";
+      document.getElementById("clModelo").value = "";
+      document.getElementById("clAno").value = "";
+      document.getElementById("clKm").value = "";
+      document.getElementById("tituloFormCliente").textContent = `Novo Veículo para ${paraCaixaAlta(c.nome_cliente)}`;
+      document.getElementById("cardCadastroCliente").scrollIntoView({ behavior: "smooth" });
+      document.getElementById("clPlaca").focus();
+    }
+
+    async function salvarAgendamento() {
+      const veiculo_id = document.getElementById("agVeiculo").value;
+      const data_hora = document.getElementById("agDataHora").value;
+      const tipo_servico = paraCaixaAlta(document.getElementById("agServico").value);
+      const observacao_gerente = paraCaixaAlta(document.getElementById("agObs").value);
+      if (!veiculo_id || !data_hora || !tipo_servico) return alert("Preencha veículo, data/hora e serviço.");
+
+      const { error } = await supabaseClient.from("agendamentos").insert({
+        veiculo_id, data_hora: new Date(data_hora).toISOString(), tipo_servico, observacao_gerente
+      });
+      if (error) return alert("Erro: " + error.message);
+      document.getElementById("agServico").value = "";
+      document.getElementById("agObs").value = "";
+      await carregarAgenda();
+    }
+
+    async function carregarAgenda() {
+      const { data } = await supabaseClient
+        .from("agendamentos")
+        .select("*, clientes_veiculos(nome_cliente, placa, modelo_veiculo)")
+        .order("data_hora", { ascending: true });
+
+      window.agendaListaCache = data || [];
+      const ocultosSet = new Set(getAgendamentosOcultos().map(String));
+
+      const itensVisiveis = (data || []).filter(a => {
+        if (a.status === "Convertido em OS" && ocultosSet.has(String(a.id))) {
+          return false;
+        }
+        return true;
+      });
+
+      document.getElementById("listaAgenda").innerHTML = itensVisiveis.map(a => {
+        const dt = new Date(a.data_hora).toLocaleString("pt-BR");
+        const v = a.clientes_veiculos || {};
+        return `
+          <tr>
+            <td>${dt}</td>
+            <td><strong>${paraCaixaAlta(v.placa || "")}</strong> - ${paraCaixaAlta(v.modelo_veiculo || "")}</td>
+            <td>${paraCaixaAlta(v.nome_cliente || "")}</td>
+            <td>${paraCaixaAlta(a.tipo_servico)}</td>
+            <td><span class="badge b-agendado">${a.status}</span></td>
+            <td>
+              ${a.status === "Agendado"
+                ? `<button class="btn btn-amber" style="padding:6px 10px;font-size:0.82rem" onclick="converterEmOS('${a.id}', '${a.veiculo_id}', '${paraCaixaAlta(a.tipo_servico).replace(/'/g, "")}')">Virar OS</button>`
+                : a.status === "Convertido em OS"
+                  ? `<button class="btn" style="padding:6px 10px;font-size:0.82rem;background:#64748b" onclick="ocultarAgendamentoConvertido('${a.id}')">Ocultar</button>`
+                  : "-"}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function converterEmOS(agId, veiculoId, servico) {
+      trocarAba("os", document.querySelectorAll(".nav-btn")[1]);
+      document.getElementById("osVeiculo").value = veiculoId;
+      document.getElementById("osDefeito").value = paraCaixaAlta(servico);
+      document.getElementById("osVeiculo").dataset.agendamentoId = agId;
+    }
+
+    function setEstadoBotoesCriarOS(bloqueado) {
+      const b1 = document.getElementById("btnSalvarOS");
+      const b2 = document.getElementById("btnSalvarEnviarOS");
+      if (b1) b1.disabled = bloqueado;
+      if (b2) b2.disabled = bloqueado;
+    }
+
+    async function criarOS(enviarAgora = false) {
+      if (criandoOS) return;
+
+      const selectVeic = document.getElementById("osVeiculo");
+      const veiculo_id = selectVeic.value;
+      const agendamento_id = selectVeic.dataset.agendamentoId || null;
+      const km_os = paraCaixaAlta(document.getElementById("osKm").value);
+      const valor_total = parseFloat(document.getElementById("osValor").value || "0");
+      const descricao_defeito = paraCaixaAlta(document.getElementById("osDefeito").value);
+      const itensTexto = paraCaixaAlta(document.getElementById("osItens").value);
+
+      if (!veiculo_id || !descricao_defeito) return alert("Selecione o veículo e informe o defeito/serviço.");
+
+      criandoOS = true;
+      setEstadoBotoesCriarOS(true);
+
+      try {
+        const { data: osCriada, error } = await supabaseClient
+          .from("ordens_servico")
+          .insert({
+            veiculo_id,
+            agendamento_id,
+            km_os: km_os || null,
+            descricao_defeito,
+            itens_json: [{ descricao: itensTexto || descricao_defeito, valor: valor_total }],
+            valor_total
+          })
+          .select()
+          .single();
+
+        if (error) {
+          alert("Erro ao criar OS: " + error.message);
+          return;
         }
 
-        window.toggleAdminPinRecovery = function () {
-            const box = document.getElementById("adminPinRecoveryBox");
-            if (!box) return;
-            const willOpen = box.classList.contains("hidden");
-            box.classList.toggle("hidden", !willOpen);
-            if (willOpen) {
-                window.prepareAdminPinWhatsappRecovery();
-            }
-        };
-
-        window.prepareAdminPinWhatsappRecovery = function () {
-            const link = document.getElementById("adminRecoverWhatsappLink");
-            if (!link) return;
-            const currentPin = window.getActiveAdminPin();
-            const text = encodeURIComponent(
-                `🔐 *OnTáBaratto — Painel de Gestão*\n\nSeu PIN Administrativo atual é: *${currentPin}*\n\nGuarde este código em local seguro.`
-            );
-            link.href = `https://wa.me/${ADMIN_SUPPORT_WA_SAFE}?text=${text}`;
-        };
-
-        window.unlockAdminPanel = function () {
-            const inputEl = document.getElementById("adminPinInput");
-            const pin = String(inputEl?.value || "").replace(/\D/g, "").trim();
-            const expectedPin = String(window.getActiveAdminPin() || "").replace(/\D/g, "").trim();
-            if (!pin || pin !== expectedPin) {
-                notifyAdminSafe("PIN administrativo incorreto.");
-                return;
-            }
-            window.adminAuthenticated = true;
-            if (typeof adminAuthenticated !== "undefined") {
-                adminAuthenticated = true;
-            }
-            if (inputEl) inputEl.value = "";
-            const recBox = document.getElementById("adminPinRecoveryBox");
-            if (recBox) recBox.classList.add("hidden");
-
-            const loginBox = document.getElementById("adminLoginBox");
-            const unlockedBox = document.getElementById("adminUnlockedBox");
-            if (loginBox) loginBox.classList.add("hidden");
-            if (unlockedBox) unlockedBox.classList.remove("hidden");
-
-            const maskedEl = document.getElementById("adminCurrentPinMasked");
-            if (maskedEl) {
-                maskedEl.textContent = `${expectedPin.slice(0, 2)}${"•".repeat(Math.max(2, expectedPin.length - 2))}`;
-            }
-
-            if (typeof syncAdminView === "function") {
-                try { syncAdminView(); } catch (_) {}
-            } else {
-                if (typeof renderAdminStoresList === "function") renderAdminStoresList();
-                if (typeof loadAdminTelemetryStats === "function") loadAdminTelemetryStats();
-            }
-            notifyAdminSafe("Gestão liberada.");
-        };
-
-        window.resetAdminPinWithPhone = function () {
-            const phoneInput = document.getElementById("adminRecoveryPhoneInput");
-            const newPinInput = document.getElementById("adminRecoveryNewPinInput");
-            const rawPhone = String(phoneInput?.value || "").replace(/\D/g, "");
-            const normalizedPhone = rawPhone.startsWith("55") ? rawPhone : (rawPhone ? `55${rawPhone}` : "");
-            const newPin = String(newPinInput?.value || "").replace(/\D/g, "");
-
-            if (!rawPhone) {
-                notifyAdminSafe("Digite o WhatsApp administrativo (43999341218).");
-                if (phoneInput) phoneInput.focus();
-                return;
-            }
-            if (normalizedPhone !== ADMIN_SUPPORT_WA_SAFE && rawPhone !== "43999341218") {
-                notifyAdminSafe("WhatsApp não confere com o número administrativo (43999341218).");
-                return;
-            }
-            if (!/^\d{4,8}$/.test(newPin)) {
-                notifyAdminSafe("Digite um novo PIN com 4 a 8 números.");
-                if (newPinInput) newPinInput.focus();
-                return;
-            }
-
-            window.setActiveAdminPin(newPin);
-            if (phoneInput) phoneInput.value = "";
-            if (newPinInput) newPinInput.value = "";
-            const recBox = document.getElementById("adminPinRecoveryBox");
-            if (recBox) recBox.classList.add("hidden");
-            const pinInput = document.getElementById("adminPinInput");
-            if (pinInput) pinInput.value = newPin;
-            window.unlockAdminPanel();
-            notifyAdminSafe(`PIN atualizado para ${newPin} e painel liberado!`);
-        };
-
-        window.saveCustomAdminPinFromPanel = function () {
-            const input = document.getElementById("adminChangePinInput");
-            const newPin = String(input?.value || "").replace(/\D/g, "");
-            if (!/^\d{4,8}$/.test(newPin)) {
-                notifyAdminSafe("Digite um PIN numérico de 4 a 8 dígitos.");
-                return;
-            }
-            window.setActiveAdminPin(newPin);
-            if (input) input.value = "";
-            const maskedEl = document.getElementById("adminCurrentPinMasked");
-            if (maskedEl) {
-                maskedEl.textContent = `${newPin.slice(0, 2)}${"•".repeat(Math.max(2, newPin.length - 2))}`;
-            }
-            notifyAdminSafe("PIN Administrativo atualizado com sucesso!");
-        };
-
-        let currentPrimaryTab = "showcase";
-        let deferredPwaPrompt = null;
-
-        function setTabButtonState(tabName) {
-            const showcaseBtn = document.getElementById("tabBtnShowcase");
-            const mapBtn = document.getElementById("tabBtnMap");
-            const listBtn = document.getElementById("tabBtnList");
-
-            [showcaseBtn, mapBtn, listBtn].forEach((b) => {
-                if (b) b.classList.remove("is-active");
-            });
-
-            if (tabName === "showcase" && showcaseBtn) showcaseBtn.classList.add("is-active");
-            if (tabName === "map" && mapBtn) mapBtn.classList.add("is-active");
-            if (tabName === "list" && listBtn) listBtn.classList.add("is-active");
+        if (agendamento_id) {
+          await supabaseClient.from("agendamentos").update({ status: "Convertido em OS" }).eq("id", agendamento_id);
+          delete selectVeic.dataset.agendamentoId;
+          await carregarAgenda();
         }
 
-        function switchPrimaryTab(tabName) {
-            currentPrimaryTab = tabName;
-            const showcaseEl = document.getElementById("showcaseViewSection");
-            const listEl = document.getElementById("listViewSection");
-            const topCatBar = document.getElementById("topCategoryBar");
-            const recenterBtn = document.getElementById("recenterMapBtn");
-            const toggleText = document.getElementById("toggleViewText");
+        const infoKmHist = km_os ? ` | KM na OS: ${km_os}` : "";
+        await supabaseClient.from("historico_os").insert({
+          os_id: osCriada.id,
+          tipo_evento: "Criação OS",
+          mensagem: `OS #${osCriada.numero_os} emitida pela Terra Auto Elétrica.${infoKmHist} Valor: R$ ${valor_total.toFixed(2)}`
+        });
 
-            if (typeof closeBottomSheet === "function") closeBottomSheet();
+        document.getElementById("osKm").value = "";
+        document.getElementById("osValor").value = "";
+        document.getElementById("osDefeito").value = "";
+        document.getElementById("osItens").value = "";
+        await carregarOS();
 
-            if (tabName === "showcase") {
-                if (typeof viewMode !== "undefined") viewMode = "map";
-                showcaseEl.classList.remove("hidden");
-                listEl.classList.add("hidden");
-                topCatBar.classList.add("hidden");
-                recenterBtn.classList.add("hidden");
-                recenterBtn.classList.remove("flex");
-                if (toggleText) toggleText.textContent = "Lista";
-                setTabButtonState("showcase");
-                renderShowcaseTab();
-                return;
-            }
-
-            if (tabName === "list") {
-                if (typeof viewMode !== "undefined") viewMode = "list";
-                showcaseEl.classList.add("hidden");
-                listEl.classList.remove("hidden");
-                topCatBar.classList.add("hidden");
-                recenterBtn.classList.add("hidden");
-                recenterBtn.classList.remove("flex");
-                if (toggleText) toggleText.textContent = "Mapa";
-                setTabButtonState("list");
-                if (typeof updateAppUI === "function") updateAppUI();
-                return;
-            }
-
-            if (typeof viewMode !== "undefined") viewMode = "map";
-            showcaseEl.classList.add("hidden");
-            listEl.classList.add("hidden");
-            topCatBar.classList.remove("hidden");
-            recenterBtn.classList.remove("hidden");
-            recenterBtn.classList.add("flex");
-            if (toggleText) toggleText.textContent = "Lista";
-            setTabButtonState("map");
-            if (typeof updateAppUI === "function") updateAppUI();
-            if (typeof map !== "undefined" && map && typeof map.invalidateSize === "function") {
-                setTimeout(() => map.invalidateSize(), 160);
-            }
+        if (enviarAgora) {
+          enviarWhatsAppOS(osCriada.id);
+        } else {
+          alert(`OS #${osCriada.numero_os} salva! Revise na lista abaixo ou edite antes de enviar pelo WhatsApp.`);
         }
+      } finally {
+        criandoOS = false;
+        setEstadoBotoesCriarOS(false);
+      }
+    }
 
-        function renderShowcaseTab() {
-            const catGrid = document.getElementById("showcaseCategoryGrid");
-            const highlightsList = document.getElementById("showcaseHighlightsList");
-            const counterEl = document.getElementById("showcaseOffersCounter");
+    async function carregarOS() {
+      const { data } = await supabaseClient
+        .from("ordens_servico")
+        .select("*, clientes_veiculos(nome_cliente, telefone_whatsapp, placa, modelo_veiculo, km_atual)")
+        .order("criado_em", { ascending: false });
 
-            if (!catGrid || !highlightsList || typeof CATEGORIES === "undefined") return;
-
-            const allCats = CATEGORIES;
-            catGrid.innerHTML = allCats
-                .map((cat) => {
-                    const isSelected = typeof activeCategory !== "undefined" && activeCategory === cat.id;
-                    return `
-                        <button
-                            type="button"
-                            onclick="selectCategory('${cat.id}')"
-                            class="shrink-0 py-1.5 px-2.5 rounded-full border flex items-center gap-1.5 transition active:scale-95 ${
-                                isSelected
-                                    ? "bg-amber-500 text-black border-amber-400 font-extrabold shadow-xs"
-                                    : "bg-[#1b1f29] hover:bg-[#232836] text-gray-200 border-white/10 font-bold"
-                            }"
-                        >
-                            <span class="text-sm leading-none">${cat.icon}</span>
-                            <span class="text-[11px] whitespace-nowrap">${cat.label}</span>
-                        </button>
-                    `;
-                })
-                .join("");
-
-            const filteredStores = typeof getFilteredStores === "function" ? getFilteredStores() : [];
-            const allOffers = [];
-            filteredStores.forEach((store) => {
-                (store.filteredOffers || []).forEach((offer) => {
-                    allOffers.push({ ...offer, store });
-                });
-            });
-
-            allOffers.sort((a, b) => {
-                const ha = typeof isStoreHighlighted === "function" && isStoreHighlighted(a.store, a);
-                const hb = typeof isStoreHighlighted === "function" && isStoreHighlighted(b.store, b);
-                if (ha !== hb) return ha ? -1 : 1;
-                return a.price - b.price;
-            });
-
-            if (counterEl) {
-                counterEl.textContent = `${allOffers.length} ${allOffers.length === 1 ? "oferta" : "ofertas"}`;
-            }
-
-            if (allOffers.length === 0) {
-                highlightsList.innerHTML = `
-                    <div class="rounded-2xl bg-[#1b1f29] border border-white/10 p-4 text-center space-y-1">
-                        <div class="text-2xl">🛒</div>
-                        <div class="text-sm font-extrabold text-white">Nenhuma oferta encontrada neste filtro</div>
-                        <p class="text-[11px] text-gray-400">Toque em "Todas" ou publique uma nova oferta.</p>
-                    </div>
-                `;
-                return;
-            }
-
-            highlightsList.innerHTML = allOffers
-                .slice(0, 12)
-                .map((item) => {
-                    const emoji = (typeof CATEGORY_EMOJI !== "undefined" && CATEGORY_EMOJI[item.category]) || "🏷️";
-                    const priceStr = typeof formatBRL === "function" ? formatBRL(item.price) : `R$ ${Number(item.price).toFixed(2)}`;
-                    const oldStr = item.oldPrice && typeof formatBRL === "function" ? formatBRL(item.oldPrice) : "";
-                    const paid = typeof hasPaidPlan === "function" && hasPaidPlan(item.store);
-                    const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${item.store.lat},${item.store.lng}`;
-
-                    return `
-                        <div class="rounded-2xl bg-[#1b1f29] border border-white/10 p-2.5 flex items-center justify-between gap-2.5 shadow-md">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <div class="w-11 h-11 rounded-xl bg-[#252b3a] border border-white/10 flex items-center justify-center text-2xl shrink-0">
-                                    ${emoji}
-                                </div>
-                                <div class="min-w-0">
-                                    <div class="text-sm font-extrabold text-white truncate leading-tight">${item.product}</div>
-                                    <div class="text-[11px] text-gray-400 truncate mt-0.5">
-                                        <i class="fa-solid fa-store mr-1 text-amber-400"></i>${item.store.name}
-                                    </div>
-                                    <div class="flex items-baseline gap-1.5 mt-0.5 flex-wrap">
-                                        <span class="text-base font-black text-emerald-400 leading-none">${priceStr}</span>
-                                        <span class="text-[11px] text-gray-400">/ ${item.unit || "un"}</span>
-                                        ${oldStr ? `<span class="text-[11px] text-gray-500 line-through">${oldStr}</span>` : ""}
-                                    </div>
-                                    <div class="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-amber-300 bg-amber-500/15 border border-amber-400/25 px-1.5 py-0.5 rounded">
-                                        <i class="fa-regular fa-clock"></i>
-                                        <span>${typeof formatOfferScheduleBadge === "function" ? formatOfferScheduleBadge(item) : (item.validity || "Oferta ativa")}</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="flex flex-col gap-1 shrink-0">
-                                <button
-                                    type="button"
-                                    onclick="openStoreFromShowcase('${item.store.id}')"
-                                    class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-[11px] transition"
-                                >
-                                    No Mapa
-                                </button>
-                                ${
-                                    paid
-                                        ? `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-[11px] text-center transition">Rota</a>`
-                                        : ""
-                                }
-                            </div>
-                        </div>
-                    `;
-                })
-                .join("");
-        }
-
-        function openStoreFromShowcase(storeId) {
-            switchPrimaryTab("showcase");
-            setTimeout(() => {
-                if (typeof openStoreBottomSheet === "function") {
-                    openStoreBottomSheet(storeId);
+      window.osListaCache = data || [];
+      document.getElementById("listaOS").innerHTML = (data || []).map(os => {
+        const v = os.clientes_veiculos || {};
+        const isAprovada = os.status === "Aprovada";
+        const badgeClass = isAprovada ? "b-aprovada" : "b-aguardando";
+        const kmExibir = paraCaixaAlta(os.km_os || "");
+        return `
+          <tr>
+            <td><strong>#${os.numero_os}</strong></td>
+            <td><strong>${paraCaixaAlta(v.placa || "")}</strong> - ${paraCaixaAlta(v.modelo_veiculo || "")}<br><small>${paraCaixaAlta(v.nome_cliente || "")}</small></td>
+            <td><strong>${kmExibir || "-"}</strong></td>
+            <td>R$ ${Number(os.valor_total || 0).toFixed(2)}</td>
+            <td><span class="badge ${badgeClass}">${os.status}</span></td>
+            <td>
+              <div class="acoes-os">
+                <button
+                  class="btn btn-amber"
+                  style="padding:6px 10px;font-size:0.82rem"
+                  ${isAprovada ? 'disabled title="OS já aprovada pelo cliente — edição bloqueada"' : ''}
+                  onclick="abrirEdicaoOS('${os.id}')"
+                >${isAprovada ? "Bloqueada" : "Editar"}</button>
+                <button class="btn btn-green" style="padding:6px 10px;font-size:0.82rem" onclick="enviarWhatsAppOS('${os.id}')">Enviar WhatsApp</button>
+                ${
+                  !isAprovada
+                    ? `<button class="btn btn-cobrar" style="padding:6px 10px;font-size:0.82rem" title="Lembrar cliente de aprovar no link para validar a garantia" onclick="cobrarAprovacaoOS('${os.id}')">Cobrar Aprovação</button>`
+                    : ""
                 }
-            }, 220);
+              </div>
+            </td>
+            <td>
+              <div class="acoes-os">
+                <button class="btn" style="padding:6px 10px;font-size:0.82rem" onclick="abrirHistorico('${os.id}', ${os.numero_os})">Ver Histórico</button>
+                <button class="btn" style="padding:6px 10px;font-size:0.82rem;background:#475569" onclick="imprimirOS('${os.id}')">PDF</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function abrirEdicaoOS(osId) {
+      const os = (window.osListaCache || []).find(item => item.id === osId);
+      if (!os) return;
+
+      if (os.status === "Aprovada") {
+        return alert(`A OS #${os.numero_os} já foi aprovada pelo cliente e está bloqueada para edição.`);
+      }
+
+      osEditandoId = os.id;
+      document.getElementById("modalEditTitulo").textContent = `Editar Ordem de Serviço #${os.numero_os}`;
+      document.getElementById("editOsVeiculo").value = os.veiculo_id;
+      document.getElementById("editOsKm").value = paraCaixaAlta(os.km_os || "");
+      document.getElementById("editOsValor").value = Number(os.valor_total || 0);
+      document.getElementById("editOsDefeito").value = paraCaixaAlta(os.descricao_defeito || "");
+
+      let itensTexto = "";
+      if (Array.isArray(os.itens_json) && os.itens_json.length > 0) {
+        itensTexto = os.itens_json
+          .map(it => (typeof it === "string" ? paraCaixaAlta(it) : paraCaixaAlta(it.descricao || "")))
+          .filter(Boolean)
+          .join(" | ");
+      }
+      document.getElementById("editOsItens").value = itensTexto;
+      document.getElementById("modalEditarOS").style.display = "flex";
+    }
+
+    function fecharModalEdicao() {
+      document.getElementById("modalEditarOS").style.display = "none";
+      osEditandoId = null;
+    }
+
+    async function salvarEdicaoOS(enviarDepois) {
+      if (!osEditandoId) return;
+
+      const veiculo_id = document.getElementById("editOsVeiculo").value;
+      const km_os = paraCaixaAlta(document.getElementById("editOsKm").value);
+      const valor_total = parseFloat(document.getElementById("editOsValor").value || "0");
+      const descricao_defeito = paraCaixaAlta(document.getElementById("editOsDefeito").value);
+      const itensTexto = paraCaixaAlta(document.getElementById("editOsItens").value);
+
+      if (!veiculo_id || !descricao_defeito) {
+        return alert("Selecione o veículo e informe o defeito/serviço.");
+      }
+
+      const { data: osBanco, error: errCheck } = await supabaseClient
+        .from("ordens_servico")
+        .select("id, numero_os, status")
+        .eq("id", osEditandoId)
+        .single();
+
+      if (errCheck || !osBanco) {
+        return alert("Erro ao validar status da OS antes de salvar.");
+      }
+
+      if (osBanco.status === "Aprovada") {
+        fecharModalEdicao();
+        await carregarOS();
+        return alert(`Ação bloqueada: o cliente acabou de aprovar a OS #${osBanco.numero_os}!`);
+      }
+
+      const { error: errUpdate } = await supabaseClient
+        .from("ordens_servico")
+        .update({
+          veiculo_id,
+          km_os: km_os || null,
+          descricao_defeito,
+          itens_json: [{ descricao: itensTexto || descricao_defeito, valor: valor_total }],
+          valor_total
+        })
+        .eq("id", osEditandoId);
+
+      if (errUpdate) {
+        return alert("Erro ao salvar edição da OS: " + errUpdate.message);
+      }
+
+      const infoKmHist = km_os ? ` | KM na OS: ${km_os}` : "";
+      await supabaseClient.from("historico_os").insert({
+        os_id: osEditandoId,
+        tipo_evento: "Edição OS",
+        mensagem: `OS #${osBanco.numero_os} editada pela Terra Auto Elétrica.${infoKmHist} Novo valor: R$ ${valor_total.toFixed(2)}`
+      });
+
+      const idParaEnvio = osEditandoId;
+      fecharModalEdicao();
+      await carregarOS();
+
+      if (enviarDepois) {
+        enviarWhatsAppOS(idParaEnvio);
+      } else {
+        alert(`OS #${osBanco.numero_os} atualizada com sucesso!`);
+      }
+    }
+
+    function montarLinkAprovacao(os) {
+      const paginaAtualSemQuery = window.location.href.split("?")[0];
+      const baseUrl = paginaAtualSemQuery.substring(0, paginaAtualSemQuery.lastIndexOf("/") + 1);
+      return `${baseUrl}aprovacao.html?token=${os.token_publico}`;
+    }
+
+    function formatarFoneBR(foneRaw) {
+      const foneLimpo = (foneRaw || "").replace(/\D/g, "");
+      return foneLimpo.startsWith("55") ? foneLimpo : "55" + foneLimpo;
+    }
+
+    async function enviarWhatsAppOS(osId) {
+      const os = (window.osListaCache || []).find(item => item.id === osId);
+      if (!os) return;
+      const v = os.clientes_veiculos || {};
+      const linkAprovacao = montarLinkAprovacao(os);
+      const fone = formatarFoneBR(v.telefone_whatsapp);
+      const linhaKm = os.km_os ? `*KM Registrada:* ${paraCaixaAlta(os.km_os)}\n` : "";
+
+      const texto = `Olá *${paraCaixaAlta(v.nome_cliente)}*! Segue a *Ordem de Serviço #${os.numero_os}* da *Terra Auto Elétrica* para o veículo *${paraCaixaAlta(v.modelo_veiculo)}* (Placa: *${paraCaixaAlta(v.placa)}*).\n\n` +
+        linhaKm +
+        `*Serviço/Diagnóstico:* ${paraCaixaAlta(os.descricao_defeito)}\n` +
+        `*Valor Total:* R$ ${Number(os.valor_total || 0).toFixed(2)}\n\n` +
+        `Para conferir os detalhes, *aprovar o serviço e validar a garantia*, acesse o link:\n${linkAprovacao}`;
+
+      await supabaseClient.from("historico_os").insert({
+        os_id: os.id,
+        tipo_evento: "Envio WhatsApp",
+        mensagem: `Link de aprovação e garantia da Terra Auto Elétrica enviado para WhatsApp (${fone}).`
+      });
+
+      window.open(`https://wa.me/${fone}?text=${encodeURIComponent(texto)}`, "_blank");
+    }
+
+    async function cobrarAprovacaoOS(osId) {
+      const os = (window.osListaCache || []).find(item => item.id === osId);
+      if (!os) return;
+      const v = os.clientes_veiculos || {};
+      const linkAprovacao = montarLinkAprovacao(os);
+      const fone = formatarFoneBR(v.telefone_whatsapp);
+
+      const texto = `Olá *${paraCaixaAlta(v.nome_cliente)}*! Passando para lembrar sobre a *Ordem de Serviço #${os.numero_os}* da *Terra Auto Elétrica* (*${paraCaixaAlta(v.modelo_veiculo)}* — Placa *${paraCaixaAlta(v.placa)}*).\n\n` +
+        `Ainda consta pendente a sua confirmação no sistema. *É necessário clicar no link e aprovar a OS para validar a garantia do serviço:*\n${linkAprovacao}`;
+
+      await supabaseClient.from("historico_os").insert({
+        os_id: os.id,
+        tipo_evento: "Cobrança Aprovação",
+        mensagem: `Lembrete de aprovação e validação de garantia enviado para WhatsApp (${fone}).`
+      });
+
+      window.open(`https://wa.me/${fone}?text=${encodeURIComponent(texto)}`, "_blank");
+    }
+
+    async function abrirHistorico(osId, numeroOs) {
+      osAtualModal = osId;
+      const osItem = (window.osListaCache || []).find(item => String(item.id) === String(osId));
+      const kmRegistrada = paraCaixaAlta(osItem?.km_os || "");
+
+      let kmInicialVeiculo = paraCaixaAlta(osItem?.clientes_veiculos?.km_atual || "");
+      let osDoMesmoVeiculo = [];
+
+      if (osItem?.veiculo_id) {
+        const { data: veicData } = await supabaseClient
+          .from("clientes_veiculos")
+          .select("km_atual, placa, modelo_veiculo")
+          .eq("id", osItem.veiculo_id)
+          .single();
+        if (veicData?.km_atual) {
+          kmInicialVeiculo = paraCaixaAlta(veicData.km_atual);
         }
 
-        function hookShowcaseIntoAppUpdates() {
-            if (typeof updateAppUI === "function" && !window._showcaseWrappedUpdateUI) {
-                const origUpdate = updateAppUI;
-                window._showcaseWrappedUpdateUI = true;
-                window.updateAppUI = function () {
-                    origUpdate();
-                    if (currentPrimaryTab === "showcase") {
-                        renderShowcaseTab();
-                    }
-                };
-            }
+        const { data: listaOsVeiculo } = await supabaseClient
+          .from("ordens_servico")
+          .select("id, numero_os, km_os, criado_em")
+          .eq("veiculo_id", osItem.veiculo_id)
+          .order("criado_em", { ascending: true });
 
-            if (typeof toggleViewMode === "function" && !window._showcaseWrappedToggle) {
-                window._showcaseWrappedToggle = true;
-                window.toggleViewMode = function () {
-                    if (currentPrimaryTab === "list") {
-                        switchPrimaryTab("map");
-                    } else {
-                        switchPrimaryTab("list");
-                    }
-                };
-            }
-        }
+        osDoMesmoVeiculo = Array.isArray(listaOsVeiculo) ? listaOsVeiculo : [];
+      }
 
-        function openPwaInstallModal(forceOpen) {
-            const modal = document.getElementById("pwaInstallModal");
-            if (!modal) return;
-            if (!forceOpen && !deferredPwaPrompt) return;
-            modal.classList.remove("hidden");
-        }
+      const sequenciaOsHtml = osDoMesmoVeiculo.length
+        ? `<div class="km-sequencia">
+            <strong>KM por OS deste veículo:</strong><br/>
+            ${osDoMesmoVeiculo.map(item => {
+              const kmItem = paraCaixaAlta(item.km_os || "NÃO INFORMADA");
+              const destaque = String(item.id) === String(osId) ? " <strong>(ESTA OS)</strong>" : "";
+              return `• <strong>OS #${item.numero_os}</strong>: ${kmItem}${destaque}`;
+            }).join("<br/>")}
+          </div>`
+        : "";
 
-        function dismissPwaInstallModal() {
-            const modal = document.getElementById("pwaInstallModal");
-            if (modal) modal.classList.add("hidden");
-        }
+      document.getElementById("modalTitulo").textContent = `Histórico e Confirmação — OS #${numeroOs}`;
+      document.getElementById("modalKmResumo").innerHTML = `
+        <div><strong>KM Inicial (1º Cadastro):</strong> ${kmInicialVeiculo || "NÃO INFORMADA"}</div>
+        <div style="margin-top:4px"><strong>KM desta OS (#${numeroOs}):</strong> ${kmRegistrada || "NÃO INFORMADA"}</div>
+        ${sequenciaOsHtml}
+      `;
 
-        async function triggerPwaInstall() {
-            if (!deferredPwaPrompt) {
-                dismissPwaInstallModal();
-                return;
-            }
+      const { data } = await supabaseClient
+        .from("historico_os")
+        .select("*")
+        .eq("os_id", osId)
+        .order("criado_em", { ascending: true });
 
-            const promptEvent = deferredPwaPrompt;
-            deferredPwaPrompt = null;
-            dismissPwaInstallModal();
-            promptEvent.prompt();
-            try {
-                await promptEvent.userChoice;
-            } catch (_) {}
-        }
+      document.getElementById("modalHistoricoLista").innerHTML = (data || []).map(h => `
+        <div class="hist-item">
+          <strong>${h.tipo_evento}</strong> — <small>${new Date(h.criado_em).toLocaleString("pt-BR")}</small><br/>
+          ${h.mensagem}
+        </div>
+      `).join("") || "<p>Nenhum registro ainda.</p>";
 
-        window.addEventListener("beforeinstallprompt", (e) => {
-            e.preventDefault();
-            deferredPwaPrompt = e;
-        });
+      document.getElementById("modalHist").style.display = "flex";
+    }
 
-        window.addEventListener("appinstalled", () => {
-            deferredPwaPrompt = null;
-            dismissPwaInstallModal();
-            if (typeof trackAppInstallEvent === "function") {
-                trackAppInstallEvent("appinstalled");
-            }
-        });
+    async function adicionarNotaHistorico() {
+      const msg = paraCaixaAlta(document.getElementById("novaNotaHist").value);
+      if (!msg || !osAtualModal) return;
+      await supabaseClient.from("historico_os").insert({
+        os_id: osAtualModal,
+        tipo_evento: "Registro Gerente",
+        mensagem: msg
+      });
+      document.getElementById("novaNotaHist").value = "";
+      const num = document.getElementById("modalTitulo").textContent.replace(/\D/g, "");
+      abrirHistorico(osAtualModal, num);
+    }
 
-        window.openMerchantModalSafe = function (tab) {
-            try {
-                if (typeof openMerchantModal === "function") {
-                    openMerchantModal(tab || "offer");
-                    return;
-                }
-            } catch (e) {
-                console.error("Erro ao abrir modal:", e);
-            }
-            const modal = document.getElementById("merchantModal");
-            if (modal) modal.classList.remove("hidden");
-            if (typeof switchMerchantTab === "function") {
-                switchMerchantTab(tab || "offer");
-            }
-        };
+    function fecharModal() {
+      document.getElementById("modalHist").style.display = "none";
+      osAtualModal = null;
+    }
 
-        function bootDefaultShowcaseTab() {
-            hookShowcaseIntoAppUpdates();
-            switchPrimaryTab("showcase");
-        }
+    async function imprimirOS(osId) {
+      const os = (window.osListaCache || []).find(item => item.id === osId);
+      if (!os) return;
+      const v = os.clientes_veiculos || {};
+      const modeloLimpo = paraCaixaAlta(String(v.modelo_veiculo || "").replace(/\s*\[OBS:\s*.*?\]$/, ""));
+      const kmOsTexto = paraCaixaAlta(os.km_os || "-");
 
-        document.addEventListener("DOMContentLoaded", () => {
-            bootDefaultShowcaseTab();
-        });
+      const { data: hist } = await supabaseClient
+        .from("historico_os")
+        .select("*")
+        .eq("os_id", osId)
+        .order("criado_em", { ascending: true });
 
-        window.addEventListener("load", () => {
-            bootDefaultShowcaseTab();
+      const regPagto = (Array.isArray(hist) ? hist : [])
+        .slice()
+        .reverse()
+        .find(h => String(h.mensagem || "").includes("Forma de pagamento:"));
 
-            if (typeof map !== "undefined" && map && typeof map.invalidateSize === "function") {
-                setTimeout(() => map.invalidateSize(), 100);
-                setTimeout(() => map.invalidateSize(), 500);
-                setTimeout(() => map.invalidateSize(), 1200);
-            }
+      const formaPagto = regPagto
+        ? paraCaixaAlta(String(regPagto.mensagem).split("Forma de pagamento:")[1].split(".")[0])
+        : "A DEFINIR";
 
-            if ("caches" in window) {
-                caches.keys().then((keys) => {
-                    keys.forEach((k) => {
-                        if (!k.includes("20261215-v20")) {
-                            caches.delete(k).catch(() => {});
-                        }
-                    });
-                }).catch(() => {});
-            }
+      let itensHtml = "";
+      if (Array.isArray(os.itens_json) && os.itens_json.length > 0) {
+        itensHtml = os.itens_json.map(it => {
+          if (typeof it === "string") return `<li>${paraCaixaAlta(it)}</li>`;
+          const val = (it.valor !== undefined && it.valor !== null && it.valor !== "")
+            ? ` — R$ ${Number(it.valor || 0).toFixed(2)}`
+            : "";
+          return `<li>${paraCaixaAlta(it.descricao || "")}${val}</li>`;
+        }).join("");
+      } else {
+        itensHtml = `<li>${paraCaixaAlta(os.descricao_defeito || "SERVIÇO ELÉTRICO AUTOMOTIVO")}</li>`;
+      }
 
-            if ("serviceWorker" in navigator) {
-                navigator.serviceWorker.register("./sw.js?v=20261215-v20").then((reg) => {
-                    if (reg && typeof reg.update === "function") {
-                        reg.update().catch(() => {});
-                    }
-                }).catch((err) => {
-                    console.warn("Falha ao registar Service Worker:", err);
-                });
-            }
-        });
-    </script>
+      const janela = window.open("", "_blank", "width=800,height=900");
+      if (!janela) {
+        return alert("Permita pop-ups no navegador para gerar o PDF da OS.");
+      }
+
+      janela.document.write(`
+        <!DOCTYPE html>
+        <html lang="pt-BR">
+        <head>
+          <meta charset="UTF-8" />
+          <title>OS #${os.numero_os} — Terra Auto Elétrica</title>
+          <style>
+            body { font-family: Arial, sans-serif; color: #0f172a; padding: 28px; max-width: 740px; margin: 0 auto; }
+            .topo { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 18px; }
+            .box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+            .box h3 { margin: 0 0 8px; font-size: 0.9rem; text-transform: uppercase; color: #334155; }
+            .total { font-size: 1.2rem; font-weight: bold; text-align: right; margin-top: 10px; }
+            .rodape-pdf { text-align: center; font-size: 0.78rem; color: #64748b; margin-top: 24px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
+            @media print { .no-print { display: none; } }
+          </style>
+        </head>
+        <body>
+          <div class="no-print" style="margin-bottom:14px">
+            <button onclick="window.print()" style="padding:8px 14px;font-weight:bold;cursor:pointer">Salvar como PDF / Imprimir</button>
+          </div>
+          <div class="topo">
+            <div>
+              <h2 style="margin:0">TERRA AUTO ELÉTRICA</h2>
+              <div>Ordem de Serviço</div>
+            </div>
+            <div style="text-align:right">
+              <strong>OS #${os.numero_os}</strong><br/>
+              Status: <strong>${os.status || "Aguardando Aprovação"}</strong>
+            </div>
+          </div>
+          <div class="box">
+            <h3>Cliente e Veículo</h3>
+            <div><strong>Cliente:</strong> ${paraCaixaAlta(v.nome_cliente || "-")} | <strong>WhatsApp:</strong> ${v.telefone_whatsapp || "-"}</div>
+            <div><strong>Veículo:</strong> ${modeloLimpo || "-"} | <strong>Placa:</strong> ${paraCaixaAlta(v.placa || "-")} | <strong>KM na OS:</strong> ${kmOsTexto}</div>
+          </div>
+          <div class="box">
+            <h3>Diagnóstico / Defeito</h3>
+            <div>${paraCaixaAlta(os.descricao_defeito || "-")}</div>
+          </div>
+          <div class="box">
+            <h3>Peças e Mão de Obra</h3>
+            <ul>${itensHtml}</ul>
+            <div><strong>Forma de pagamento:</strong> ${formaPagto}</div>
+            <div class="total">Valor Total: R$ ${Number(os.valor_total || 0).toFixed(2)}</div>
+          </div>
+          <div class="rodape-pdf">
+            Sistema desenvolvido por Ednaldo Terra — Todos os direitos reservados.
+          </div>
+        </body>
+        </html>
+      `);
+      janela.document.close();
+    }
+  </script>
 </body>
 </html>
