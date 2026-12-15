@@ -966,7 +966,7 @@
                     <p class="text-amber-900 leading-relaxed">
                         Envie o PIN atual cadastrado para o WhatsApp oficial da gestão ou informe o WhatsApp administrativo para redefinir um novo PIN.
                     </p>
-                    <a id="adminRecoverWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" onclick="prepareAdminPinWhatsappRecovery()"
+                    <a id="adminRecoverWhatsappLink" href="https://wa.me/5543999341218?text=Ol%C3%A1!%20Solicitando%20recupera%C3%A7%C3%A3o%20do%20PIN%20Administrativo%20do%20OnT%C3%A1Baratto." target="_blank" rel="noopener noreferrer" onclick="prepareAdminPinWhatsappRecovery()"
                        class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition">
                         <i class="fa-brands fa-whatsapp text-sm"></i>
                         <span>Enviar PIN atual no WhatsApp Admin</span>
@@ -1063,10 +1063,156 @@
     </div>
 
     <!-- SCRIPT PRINCIPAL -->
-    <script src="supabase-stores.js?v=20261215-adminpin11"></script>
+    <script src="supabase-stores.js?v=20261215-v19"></script>
 
     <!-- ABAS, VITRINE, SERVICE WORKER E POP-UP DE INSTALAÇÃO -->
     <script>
+        
+        // === SEGURANÇA & RECUPERAÇÃO DO PIN ADMINISTRATIVO (SELF-CONTAINED) ===
+        const ADMIN_DEFAULT_PIN_SAFE = "947825";
+        const ADMIN_PIN_STORAGE_KEY_SAFE = "ontabaratto_admin_pin_v2";
+        const ADMIN_SUPPORT_WA_SAFE = "5543999341218";
+
+        window.getActiveAdminPin = function () {
+            try {
+                const saved = localStorage.getItem(ADMIN_PIN_STORAGE_KEY_SAFE);
+                if (saved && /^\d{4,8}$/.test(saved.trim())) {
+                    return saved.trim();
+                }
+            } catch (_) {}
+            return ADMIN_DEFAULT_PIN_SAFE;
+        };
+
+        window.setActiveAdminPin = function (newPin) {
+            const clean = String(newPin || "").replace(/\D/g, "");
+            if (!/^\d{4,8}$/.test(clean)) return false;
+            try {
+                localStorage.setItem(ADMIN_PIN_STORAGE_KEY_SAFE, clean);
+            } catch (_) {}
+            return true;
+        };
+
+        function notifyAdminSafe(msg) {
+            if (typeof showToast === "function") {
+                showToast(msg);
+                return;
+            }
+            const toast = document.getElementById("toastNotification");
+            const toastMsg = document.getElementById("toastMessage");
+            if (toast && toastMsg) {
+                toastMsg.textContent = msg;
+                toast.classList.remove("opacity-0");
+                clearTimeout(toast._t);
+                toast._t = setTimeout(() => toast.classList.add("opacity-0"), 3400);
+            } else {
+                alert(msg);
+            }
+        }
+
+        window.toggleAdminPinRecovery = function () {
+            const box = document.getElementById("adminPinRecoveryBox");
+            if (!box) return;
+            const willOpen = box.classList.contains("hidden");
+            box.classList.toggle("hidden", !willOpen);
+            if (willOpen) {
+                window.prepareAdminPinWhatsappRecovery();
+            }
+        };
+
+        window.prepareAdminPinWhatsappRecovery = function () {
+            const link = document.getElementById("adminRecoverWhatsappLink");
+            if (!link) return;
+            const currentPin = window.getActiveAdminPin();
+            const text = encodeURIComponent(
+                `🔐 *OnTáBaratto — Painel de Gestão*\n\nSeu PIN Administrativo atual é: *${currentPin}*\n\nGuarde este código em local seguro.`
+            );
+            link.href = `https://wa.me/${ADMIN_SUPPORT_WA_SAFE}?text=${text}`;
+        };
+
+        window.unlockAdminPanel = function () {
+            const inputEl = document.getElementById("adminPinInput");
+            const pin = String(inputEl?.value || "").replace(/\D/g, "").trim();
+            const expectedPin = String(window.getActiveAdminPin() || "").replace(/\D/g, "").trim();
+            if (!pin || pin !== expectedPin) {
+                notifyAdminSafe("PIN administrativo incorreto.");
+                return;
+            }
+            window.adminAuthenticated = true;
+            if (typeof adminAuthenticated !== "undefined") {
+                adminAuthenticated = true;
+            }
+            if (inputEl) inputEl.value = "";
+            const recBox = document.getElementById("adminPinRecoveryBox");
+            if (recBox) recBox.classList.add("hidden");
+
+            const loginBox = document.getElementById("adminLoginBox");
+            const unlockedBox = document.getElementById("adminUnlockedBox");
+            if (loginBox) loginBox.classList.add("hidden");
+            if (unlockedBox) unlockedBox.classList.remove("hidden");
+
+            const maskedEl = document.getElementById("adminCurrentPinMasked");
+            if (maskedEl) {
+                maskedEl.textContent = `${expectedPin.slice(0, 2)}${"•".repeat(Math.max(2, expectedPin.length - 2))}`;
+            }
+
+            if (typeof syncAdminView === "function") {
+                try { syncAdminView(); } catch (_) {}
+            } else {
+                if (typeof renderAdminStoresList === "function") renderAdminStoresList();
+                if (typeof loadAdminTelemetryStats === "function") loadAdminTelemetryStats();
+            }
+            notifyAdminSafe("Gestão liberada.");
+        };
+
+        window.resetAdminPinWithPhone = function () {
+            const phoneInput = document.getElementById("adminRecoveryPhoneInput");
+            const newPinInput = document.getElementById("adminRecoveryNewPinInput");
+            const rawPhone = String(phoneInput?.value || "").replace(/\D/g, "");
+            const normalizedPhone = rawPhone.startsWith("55") ? rawPhone : (rawPhone ? `55${rawPhone}` : "");
+            const newPin = String(newPinInput?.value || "").replace(/\D/g, "");
+
+            if (!rawPhone) {
+                notifyAdminSafe("Digite o WhatsApp administrativo (43999341218).");
+                if (phoneInput) phoneInput.focus();
+                return;
+            }
+            if (normalizedPhone !== ADMIN_SUPPORT_WA_SAFE && rawPhone !== "43999341218") {
+                notifyAdminSafe("WhatsApp não confere com o número administrativo (43999341218).");
+                return;
+            }
+            if (!/^\d{4,8}$/.test(newPin)) {
+                notifyAdminSafe("Digite um novo PIN com 4 a 8 números.");
+                if (newPinInput) newPinInput.focus();
+                return;
+            }
+
+            window.setActiveAdminPin(newPin);
+            if (phoneInput) phoneInput.value = "";
+            if (newPinInput) newPinInput.value = "";
+            const recBox = document.getElementById("adminPinRecoveryBox");
+            if (recBox) recBox.classList.add("hidden");
+            const pinInput = document.getElementById("adminPinInput");
+            if (pinInput) pinInput.value = newPin;
+            window.unlockAdminPanel();
+            notifyAdminSafe(`PIN atualizado para ${newPin} e painel liberado!`);
+        };
+
+        window.saveCustomAdminPinFromPanel = function () {
+            const input = document.getElementById("adminChangePinInput");
+            const newPin = String(input?.value || "").replace(/\D/g, "");
+            if (!/^\d{4,8}$/.test(newPin)) {
+                notifyAdminSafe("Digite um PIN numérico de 4 a 8 dígitos.");
+                return;
+            }
+            window.setActiveAdminPin(newPin);
+            if (input) input.value = "";
+            const maskedEl = document.getElementById("adminCurrentPinMasked");
+            if (maskedEl) {
+                maskedEl.textContent = `${newPin.slice(0, 2)}${"•".repeat(Math.max(2, newPin.length - 2))}`;
+            }
+            notifyAdminSafe("PIN Administrativo atualizado com sucesso!");
+        };
+
         let currentPrimaryTab = "showcase";
         let deferredPwaPrompt = null;
 
@@ -1351,8 +1497,18 @@
                 setTimeout(() => map.invalidateSize(), 1200);
             }
 
+            if ("caches" in window) {
+                caches.keys().then((keys) => {
+                    keys.forEach((k) => {
+                        if (!k.includes("20261215-v19")) {
+                            caches.delete(k).catch(() => {});
+                        }
+                    });
+                }).catch(() => {});
+            }
+
             if ("serviceWorker" in navigator) {
-                navigator.serviceWorker.register("./sw.js?v=20261215-adminpin11").then((reg) => {
+                navigator.serviceWorker.register("./sw.js?v=20261215-v19").then((reg) => {
                     if (reg && typeof reg.update === "function") {
                         reg.update().catch(() => {});
                     }

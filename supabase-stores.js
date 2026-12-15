@@ -3136,13 +3136,15 @@ function syncAdminView() {
 }
 
 function unlockAdminPanel() {
-    const pin = document.getElementById("adminPinInput").value.trim();
-    if (pin !== getActiveAdminPin()) {
+    const inputEl = document.getElementById("adminPinInput");
+    const pin = String(inputEl?.value || "").replace(/\D/g, "").trim();
+    const expectedPin = String(getActiveAdminPin() || "").replace(/\D/g, "").trim();
+    if (!pin || pin !== expectedPin) {
         showToast("PIN administrativo incorreto.");
         return;
     }
     adminAuthenticated = true;
-    document.getElementById("adminPinInput").value = "";
+    if (inputEl) inputEl.value = "";
     const recBox = document.getElementById("adminPinRecoveryBox");
     if (recBox) recBox.classList.add("hidden");
     syncAdminView();
@@ -3173,26 +3175,35 @@ Guarde este código em local seguro.`
 }
 
 function resetAdminPinWithPhone() {
-    const rawPhone = String(document.getElementById("adminRecoveryPhoneInput")?.value || "").replace(/\D/g, "");
+    const phoneInput = document.getElementById("adminRecoveryPhoneInput");
+    const newPinInput = document.getElementById("adminRecoveryNewPinInput");
+    const rawPhone = String(phoneInput?.value || "").replace(/\D/g, "");
     const normalizedPhone = rawPhone.startsWith("55") ? rawPhone : (rawPhone ? `55${rawPhone}` : "");
-    const newPin = String(document.getElementById("adminRecoveryNewPinInput")?.value || "").replace(/\D/g, "");
+    const newPin = String(newPinInput?.value || "").replace(/\D/g, "");
 
-    if (normalizedPhone !== SUPPORT_WHATSAPP) {
-        showToast("WhatsApp administrativo não confere.");
+    if (!rawPhone) {
+        showToast("Digite o WhatsApp administrativo (43999341218).");
+        if (phoneInput) phoneInput.focus();
+        return;
+    }
+    if (normalizedPhone !== SUPPORT_WHATSAPP && rawPhone !== "43999341218") {
+        showToast("WhatsApp não confere com o número administrativo (43999341218).");
         return;
     }
     if (!/^\d{4,8}$/.test(newPin)) {
-        showToast("Informe um novo PIN numérico de 4 a 8 dígitos.");
+        showToast("Digite um novo PIN com 4 a 8 números.");
+        if (newPinInput) newPinInput.focus();
         return;
     }
 
     setActiveAdminPin(newPin);
-    document.getElementById("adminRecoveryPhoneInput").value = "";
-    document.getElementById("adminRecoveryNewPinInput").value = "";
+    if (phoneInput) phoneInput.value = "";
+    if (newPinInput) newPinInput.value = "";
     const recBox = document.getElementById("adminPinRecoveryBox");
     if (recBox) recBox.classList.add("hidden");
-    document.getElementById("adminPinInput").value = newPin;
-    showToast(`Novo PIN salvo (${newPin}). Clique em Entrar.`);
+    adminAuthenticated = true;
+    syncAdminView();
+    showToast(`PIN atualizado para ${newPin} e painel liberado!`);
 }
 
 function saveCustomAdminPinFromPanel() {
