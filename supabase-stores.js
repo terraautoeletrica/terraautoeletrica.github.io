@@ -87,7 +87,27 @@ async function copyMerchantPixKey() {
 
 const SUPABASE_URL = "https://lbmwslaxxlfwbfifnazj.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_aZDiAg1tWDfPPxOuK7m_Jw_uUHjbTOR";
-const ADMIN_PIN = "2026";
+const DEFAULT_ADMIN_PIN = "947825";
+const STORAGE_ADMIN_PIN_KEY = "ontabaratto_admin_pin_v2";
+
+function getActiveAdminPin() {
+    try {
+        const saved = localStorage.getItem(STORAGE_ADMIN_PIN_KEY);
+        if (saved && /^\d{4,8}$/.test(saved.trim())) {
+            return saved.trim();
+        }
+    } catch (_) {}
+    return DEFAULT_ADMIN_PIN;
+}
+
+function setActiveAdminPin(newPin) {
+    const clean = String(newPin || "").replace(/\D/g, "");
+    if (!/^\d{4,8}$/.test(clean)) return false;
+    try {
+        localStorage.setItem(STORAGE_ADMIN_PIN_KEY, clean);
+    } catch (_) {}
+    return true;
+}
 const SUPPORT_WHATSAPP = "5543999341218";
 
 const FREE_TRIAL_DAYS = 90;
@@ -369,24 +389,43 @@ function getEffectivePlanForStore(store) {
     return normalizePlanId(store.plan);
 }
 
+const PLAN_DESCRIPTIONS = {
+    free: "<strong>Free: 1 oferta/dia - (por 90 dias):</strong> vitrine, pino simples no mapa e botão de WhatsApp.",
+    master_1: "<strong>Master 1 (15 ofertas/dia • R$ 89,90 mensais):</strong> tudo do Master 2 + agendamento automático de ofertas e destaque máximo na vitrine.",
+    master_2: "<strong>Master 2 (10 ofertas/dia • R$ 59,90 mensais):</strong> tudo do Básico + destaque dourado com estrela no mapa e prioridade no topo da lista.",
+    basico: "<strong>Básico (05 ofertas/dia • R$ 39,90 mensais):</strong> Traçar Rota (GPS), WhatsApp e edição/exclusão de ofertas."
+};
+
+function updateSelectedPlanDescription() {
+    const selectEl = document.getElementById("newStorePlan");
+    const detailEl = document.getElementById("newStorePlanDetail");
+    if (!selectEl || !detailEl) return;
+    const key = normalizePlanId(selectEl.value || "free");
+    detailEl.innerHTML = PLAN_DESCRIPTIONS[key] || PLAN_DESCRIPTIONS.free;
+}
+
 function ensurePlanOptionsOrdered(selectEl, includeEmpty = false) {
     if (!selectEl) return;
     const currentVal = normalizePlanId(selectEl.value || "free");
     const options = [
         ...(includeEmpty ? [`<option value="">Escolha seu Plano *</option>`] : []),
-        `<option value="free">Free (90d)</option>`,
-        `<option value="master_1">Master 1 (15 ofertas • R$ 89,90 mensais)</option>`,
-        `<option value="master_2">Master 2 (10 ofertas • R$ 59,90 mensais)</option>`,
-        `<option value="basico">Básico (05 ofertas • R$ 39,90 mensais)</option>`
+        `<option value="free">Free: 1 oferta/dia - (por 90 dias)</option>`,
+        `<option value="master_1">Master 1 (15 ofertas/dia • R$ 89,90 mensais)</option>`,
+        `<option value="master_2">Master 2 (10 ofertas/dia • R$ 59,90 mensais)</option>`,
+        `<option value="basico">Básico (05 ofertas/dia • R$ 39,90 mensais)</option>`
     ];
     selectEl.innerHTML = options.join("");
     if (selectEl.querySelector(`option[value="${currentVal}"]`)) {
         selectEl.value = currentVal;
     }
+    if (selectEl.id === "newStorePlan") {
+        updateSelectedPlanDescription();
+    }
 }
 
 function ensureDomSupportElements() {
     ensurePlanOptionsOrdered(document.getElementById("newStorePlan"), false);
+    updateSelectedPlanDescription();
 
     const adminUnlockedBox = document.getElementById("adminUnlockedBox");
     const adminStoresList = document.getElementById("adminStoresList");
@@ -3085,6 +3124,11 @@ function closeAdminModal() {
 function syncAdminView() {
     document.getElementById("adminLoginBox").classList.toggle("hidden", adminAuthenticated);
     document.getElementById("adminUnlockedBox").classList.toggle("hidden", !adminAuthenticated);
+    const maskedEl = document.getElementById("adminCurrentPinMasked");
+    if (maskedEl) {
+        const cur = getActiveAdminPin();
+        maskedEl.textContent = `${cur.slice(0, 2)}${"•".repeat(Math.max(2, cur.length - 2))}`;
+    }
     if (adminAuthenticated) {
         renderAdminStoresList();
         loadAdminTelemetryStats();
@@ -3093,14 +3137,76 @@ function syncAdminView() {
 
 function unlockAdminPanel() {
     const pin = document.getElementById("adminPinInput").value.trim();
-    if (pin !== ADMIN_PIN) {
-        showToast("PIN incorreto.");
+    if (pin !== getActiveAdminPin()) {
+        showToast("PIN administrativo incorreto.");
         return;
     }
     adminAuthenticated = true;
     document.getElementById("adminPinInput").value = "";
+    const recBox = document.getElementById("adminPinRecoveryBox");
+    if (recBox) recBox.classList.add("hidden");
     syncAdminView();
     showToast("Gestão liberada.");
+}
+
+function toggleAdminPinRecovery() {
+    const box = document.getElementById("adminPinRecoveryBox");
+    if (!box) return;
+    box.classList.toggle("hidden");
+    if (!box.classList.contains("hidden")) {
+        prepareAdminPinWhatsappRecovery();
+    }
+}
+
+function prepareAdminPinWhatsappRecovery() {
+    const link = document.getElementById("adminRecoverWhatsappLink");
+    if (!link) return;
+    const currentPin = getActiveAdminPin();
+    const text = encodeURIComponent(
+        `🔐 *OnTáBaratto — Painel de Gestão*
+
+Seu PIN Administrativo atual é: *${currentPin}*
+
+Guarde este código em local seguro.`
+    );
+    link.href = `https://wa.me/${SUPPORT_WHATSAPP}?text=${text}`;
+}
+
+function resetAdminPinWithPhone() {
+    const rawPhone = String(document.getElementById("adminRecoveryPhoneInput")?.value || "").replace(/\D/g, "");
+    const normalizedPhone = rawPhone.startsWith("55") ? rawPhone : (rawPhone ? `55${rawPhone}` : "");
+    const newPin = String(document.getElementById("adminRecoveryNewPinInput")?.value || "").replace(/\D/g, "");
+
+    if (normalizedPhone !== SUPPORT_WHATSAPP) {
+        showToast("WhatsApp administrativo não confere.");
+        return;
+    }
+    if (!/^\d{4,8}$/.test(newPin)) {
+        showToast("Informe um novo PIN numérico de 4 a 8 dígitos.");
+        return;
+    }
+
+    setActiveAdminPin(newPin);
+    document.getElementById("adminRecoveryPhoneInput").value = "";
+    document.getElementById("adminRecoveryNewPinInput").value = "";
+    const recBox = document.getElementById("adminPinRecoveryBox");
+    if (recBox) recBox.classList.add("hidden");
+    document.getElementById("adminPinInput").value = newPin;
+    showToast(`Novo PIN salvo (${newPin}). Clique em Entrar.`);
+}
+
+function saveCustomAdminPinFromPanel() {
+    if (!adminAuthenticated) return;
+    const input = document.getElementById("adminChangePinInput");
+    const newPin = String(input?.value || "").replace(/\D/g, "");
+    if (!/^\d{4,8}$/.test(newPin)) {
+        showToast("Digite um PIN numérico de 4 a 8 dígitos.");
+        return;
+    }
+    setActiveAdminPin(newPin);
+    if (input) input.value = "";
+    syncAdminView();
+    showToast("PIN Administrativo atualizado com sucesso!");
 }
 
 function renderAdminStoresList() {
