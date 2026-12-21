@@ -1,29 +1,22 @@
 {
-  "name": "OnTáBaratto — Centenário do Sul",
-  "short_name": "OnTáBaratto",
-  "description": "Onde tá barato em Centenário do Sul. Ofertas locais no mapa em tempo real.",
-  "start_url": "./",
+  "name": "TerraOS — Terra Auto Elétrica",
+  "short_name": "TerraOS",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "display_override": [
-    "standalone",
-    "minimal-ui"
-  ],
-  "background_color": "#0a0a0a",
-  "theme_color": "#ea580c",
-  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "any",
   "icons": [
     {
-      "src": "icone-atalho-192.jpeg",
+      "src": "https://cdn-icons-png.flaticon.com/512/3202/3202926.png",
       "sizes": "192x192",
-      "type": "image/jpeg",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
-      "src": "icone-atalho-512.jpeg",
+      "src": "https://cdn-icons-png.flaticon.com/512/3202/3202926.png",
       "sizes": "512x512",
-      "type": "image/jpeg",
-      "purpose": "any maskable"
+      "type": "image/png"
     }
   ]
 }

@@ -89,41 +89,6 @@ const SUPABASE_URL = "https://lbmwslaxxlfwbfifnazj.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_aZDiAg1tWDfPPxOuK7m_Jw_uUHjbTOR";
 const DEFAULT_ADMIN_PIN = "947825";
 const STORAGE_ADMIN_PIN_KEY = "ontabaratto_admin_pin_v2";
-const NETWORK_TIMEOUT_MS = 3000;
-
-async function executarComLimiteTempo(promessa, fallbackValue = null, ms = NETWORK_TIMEOUT_MS) {
-    if (typeof window.comTimeout === "function") {
-        return window.comTimeout(promessa, ms, fallbackValue);
-    }
-    let timer = null;
-    try {
-        return await Promise.race([
-            Promise.resolve(promessa),
-            new Promise((resolve) => {
-                timer = setTimeout(() => resolve(fallbackValue), ms);
-            })
-        ]);
-    } catch (_) {
-        return fallbackValue;
-    } finally {
-        if (timer !== null) clearTimeout(timer);
-    }
-}
-
-async function requisicaoComLimiteTempo(url, opcoes = {}, ms = NETWORK_TIMEOUT_MS) {
-    if (typeof window.fetchComTimeout === "function") {
-        return window.fetchComTimeout(url, opcoes, ms);
-    }
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), ms);
-    try {
-        return await fetch(url, { ...opcoes, signal: controller.signal });
-    } catch (_) {
-        return null;
-    } finally {
-        clearTimeout(timer);
-    }
-}
 
 function getActiveAdminPin() {
     try {
@@ -147,62 +112,6 @@ const SUPPORT_WHATSAPP = "5543999341218";
 
 const FREE_TRIAL_DAYS = 90;
 const FREE_DAILY_OFFER_LIMIT = 1;
-const PAID_PLAN_CYCLE_DAYS = 30;
-const PAID_PLAN_WARN_DAYS = 5;
-
-function getPaidCycleAnchorIso(store) {
-    if (!store) return null;
-    return store.planStartedAt || store.plan_started_at || store.createdAt || null;
-}
-
-function getPaidCycleInfo(store, nowMs = Date.now()) {
-    const plan = getEffectivePlanForStore(store);
-    const cfg = getPlanConfig(plan);
-    if (!store || !cfg.isPaid) {
-        return {
-            isPaidPlan: false,
-            anchorIso: null,
-            elapsedDays: 0,
-            remainingDays: null,
-            isNearExpiry: false,
-            isExpired: false
-        };
-    }
-
-    const anchorIso = getPaidCycleAnchorIso(store);
-    const anchorMs = anchorIso ? new Date(anchorIso).getTime() : nowMs;
-    const safeAnchorMs = isNaN(anchorMs) ? nowMs : anchorMs;
-    const elapsedDays = Math.max(0, Math.floor((nowMs - safeAnchorMs) / (24 * 3600 * 1000)));
-    const remainingDays = Math.max(0, PAID_PLAN_CYCLE_DAYS - elapsedDays);
-    const isExpired = elapsedDays >= PAID_PLAN_CYCLE_DAYS;
-    const isNearExpiry = !isExpired && remainingDays <= PAID_PLAN_WARN_DAYS;
-
-    return {
-        isPaidPlan: true,
-        anchorIso,
-        elapsedDays,
-        remainingDays,
-        isNearExpiry,
-        isExpired
-    };
-}
-
-function isPaidPlanExpired(store) {
-    return Boolean(getPaidCycleInfo(store).isExpired);
-}
-
-function buildRenewalRequestWhatsappUrl(store) {
-    const planId = getEffectivePlanForStore(store);
-    const cfg = getPlanConfig(planId);
-    const maskedDoc = maskDocumentForDisplay(store?.document);
-    const text = encodeURIComponent(
-        `Olá! O ciclo de 30 dias do plano *${cfg.shortLabel}* da loja *${store?.name || ""}* no *OnTáBaratto* venceu e solicito a renovação.\n` +
-            (store?.storePin ? `• PIN da loja: *${store.storePin}*\n` : "") +
-            (maskedDoc ? `• Doc: ${maskedDoc}\n` : "") +
-            `Vou encaminhar o comprovante de pagamento em seguida.`
-    );
-    return `https://wa.me/${SUPPORT_WHATSAPP}?text=${text}`;
-}
 
 const PLAN_CONFIG = {
     free: {
@@ -260,7 +169,6 @@ const PLAN_CONFIG = {
 };
 
 function canStoreUseHighlight(store) {
-    if (isPaidPlanExpired(store)) return false;
     const cfg = getPlanConfig(getEffectivePlanForStore(store));
     return Boolean(cfg.canHighlight);
 }
@@ -276,7 +184,6 @@ function canStoreUseWhatsapp(store) {
 }
 
 function canStoreUseSchedule(store) {
-    if (isPaidPlanExpired(store)) return false;
     const cfg = getPlanConfig(getEffectivePlanForStore(store));
     return Boolean(cfg.canSchedule);
 }
@@ -307,47 +214,24 @@ const TOP_SHORTCUT_IDS = ["carnes", "hortifruti", "mercearia", "bebidas"];
 const CATEGORIES = [
     { id: "todas", label: "Todas", icon: "🔥" },
     { id: "carnes", label: "Carnes", icon: "🥩" },
-    { id: "acougue_peixaria", label: "Açougue & Peixaria", icon: "🐟" },
     { id: "hortifruti", label: "Hortifrúti", icon: "🥬" },
     { id: "mercearia", label: "Mercearia", icon: "🛒" },
     { id: "padaria", label: "Padaria", icon: "🥖" },
     { id: "bebidas", label: "Bebidas", icon: "🍺" },
-    { id: "restaurante", label: "Restaurante", icon: "🍽️" },
-    { id: "conveniencia", label: "Conveniência", icon: "🏪" },
-    { id: "pizzaria", label: "Pizzaria", icon: "🍕" },
-    { id: "cafeteria", label: "Cafeteria & Doceria", icon: "☕" },
     { id: "lanches", label: "Lanches", icon: "🍔" },
     { id: "sorvete", label: "Sorvete & Açaí", icon: "🍦" },
-    { id: "naturais", label: "Produtos Naturais & Suplementos", icon: "🌿" },
     { id: "internet", label: "Internet & Telecom", icon: "📶" },
     { id: "agropet", label: "Agro & Pet", icon: "🌾" },
     { id: "construcao", label: "Construção e Acabamento", icon: "🧱" },
-    { id: "ferragens", label: "Ferragens & Ferramentas", icon: "🔧" },
     { id: "moveis_eletro", label: "Móveis e Eletrodomésticos", icon: "🛋️" },
     { id: "automotivo", label: "Auto & Moto", icon: "🚗" },
-    { id: "bicicletas", label: "Bicicletas & Mobilidade", icon: "🚲" },
     { id: "gas_agua", label: "Gás & Água", icon: "🔥" },
     { id: "farmacia", label: "Farmácia", icon: "💊" },
-    { id: "saude", label: "Saúde & Clínicas", icon: "🦷" },
     { id: "beleza", label: "Beleza & Estética", icon: "💇" },
-    { id: "maquiagem", label: "Maquiagem & Cosméticos", icon: "💄" },
-    { id: "perfumaria", label: "Perfumaria", icon: "🧴" },
-    { id: "fitness", label: "Academia & Fitness", icon: "🏋️" },
     { id: "moda", label: "Moda & Calçados", icon: "👕" },
-    { id: "infantil", label: "Infantil & Brinquedos", icon: "👶" },
-    { id: "bijuterias_joias", label: "Bijuterias & Joias", icon: "💍" },
-    { id: "otica", label: "Ótica & Joalheria", icon: "👓" },
     { id: "casa", label: "Casa & Utilidades", icon: "🏠" },
-    { id: "limpeza", label: "Limpeza & Embalagens", icon: "🧼" },
-    { id: "floricultura", label: "Floricultura", icon: "💐" },
     { id: "papelaria", label: "Papelaria & Presentes", icon: "🎁" },
-    { id: "grafica", label: "Fotografia & Gráfica", icon: "📸" },
-    { id: "festas", label: "Festas & Eventos", icon: "🎉" },
     { id: "eletronicos", label: "Eletrônicos", icon: "📱" },
-    { id: "educacao", label: "Educação & Cursos", icon: "📚" },
-    { id: "viagens", label: "Viagens & Turismo", icon: "🧳" },
-    { id: "escritorios", label: "Jurídico & Contabilidade", icon: "⚖️" },
-    { id: "manutencao", label: "Chaveiro & Manutenção", icon: "🔑" },
     { id: "servicos", label: "Serviços", icon: "🛠️" }
 ];
 
@@ -454,38 +338,7 @@ const SMART_PRODUCT_CATALOG = [
     { name: "Máquina de Lavar Roupas 12kg / 15kg", category: "moveis_eletro", unit: "un", tags: "eletrodomesticos lavanderia" },
     { name: "Fogão 4 / 5 Bocas Mesa de Vidro", category: "moveis_eletro", unit: "un", tags: "eletrodomesticos cozinha" },
     { name: "Fritadeira Elétrica Air Fryer 4L / 5L", category: "moveis_eletro", unit: "un", tags: "eletrodomesticos eletroportateis" },
-    { name: 'Smart TV LED 43" / 50" 4K', category: "moveis_eletro", unit: "un", tags: "eletrodomesticos televisao sala" },
-    { name: "Refeição Comercial / Prato do Dia", category: "restaurante", unit: "un", tags: "almoco jantar comida caseira" },
-    { name: "Marmitex Executiva / Família", category: "restaurante", unit: "un", tags: "quentinha entrega almoco" },
-    { name: "Buffet Livre / Por Quilo", category: "restaurante", unit: "kg", tags: "self service almoco" },
-    { name: "Combo Cerveja Gelada + Gelo + Carvão", category: "conveniencia", unit: "un", tags: "conveniencia bar gelada" },
-    { name: "Fardo Refrigerante / Energético Lata", category: "conveniencia", unit: "cx", tags: "conveniencia bebida gelada" },
-    { name: "Pizza Grande Tradicional / Especial", category: "pizzaria", unit: "un", tags: "pizza jantar massa" },
-    { name: "Broto / Esfiha / Borda Recheada", category: "pizzaria", unit: "un", tags: "pizza lanche noite" },
-    { name: "Café Especial + Pão de Queijo / Torta", category: "cafeteria", unit: "un", tags: "cafe doce bolo lanche" },
-    { name: "Torta / Bolo de Festa por Fatia ou Kg", category: "cafeteria", unit: "kg", tags: "confeitaria sobremesa doce" },
-    { name: "Kit Ferramentas / Parafusadeira / Furadeira", category: "ferragens", unit: "un", tags: "ferramenta manutencao oficina" },
-    { name: "Consulta / Avaliação / Limpeza Odontológica", category: "saude", unit: "serv", tags: "dentista clinica saude" },
-    { name: "Mensalidade Academia / Treino / Suplemento", category: "fitness", unit: "serv", tags: "academia musculacao whey" },
-    { name: "Óculos de Sol / Armação + Lentes", category: "otica", unit: "un", tags: "otica oculos grau sol" },
-    { name: "Buquê de Flores / Arranjo / Vaso", category: "floricultura", unit: "un", tags: "flores presente planta" },
-    { name: "Kit Festa / Decoração / Locação Evento", category: "festas", unit: "serv", tags: "festa evento aniversario" },
-    { name: "Curso / Aula Preparatória / Autoescola", category: "educacao", unit: "serv", tags: "curso aula estudo" },
-    { name: "Pacote / Excursão / Seguro Viagem", category: "viagens", unit: "serv", tags: "viagem passeio turismo" },
-    { name: "Assessoria / Declaração / Consulta", category: "escritorios", unit: "serv", tags: "contador advogado escritorio" },
-    { name: "Base / Batom / Kit Maquiagem", category: "maquiagem", unit: "un", tags: "maquiagem cosmeticos beleza rosto" },
-    { name: "Skincare / Protetor Solar Facial", category: "maquiagem", unit: "un", tags: "pele beleza cosmeticos creme" },
-    { name: "Semijoia / Colar / Brinco / Pulseira", category: "bijuterias_joias", unit: "un", tags: "bijuteria joia semijoia acessorio" },
-    { name: "Aliança / Anel / Corrente em Prata ou Ouro", category: "bijuterias_joias", unit: "un", tags: "joia alianca anel presente" },
-    { name: "Perfume Nacional / Importado 100ml", category: "perfumaria", unit: "un", tags: "perfume colonia fragrancia presente" },
-    { name: "Roupa Infantil / Conjunto / Enxoval", category: "infantil", unit: "un", tags: "crianca bebe infantil moda" },
-    { name: "Brinquedo Educativo / Boneca / Carrinho", category: "infantil", unit: "un", tags: "brinquedo crianca presente" },
-    { name: "Peixe Fresco / Filé de Tilápia", category: "acougue_peixaria", unit: "kg", tags: "peixaria peixe tilapia acougue" },
-    { name: "Bicicleta Aro 29 / Revisão Completa", category: "bicicletas", unit: "un", tags: "bike bicicleta oficina pedal" },
-    { name: "Kit Limpeza / Sabão / Descartáveis Atacado", category: "limpeza", unit: "un", tags: "limpeza embalagem sacola atacado" },
-    { name: "Banner / Convites / Impressão Digital", category: "grafica", unit: "serv", tags: "grafica foto impressao brinde" },
-    { name: "Castanhas / Chás / Temperos a Granel", category: "naturais", unit: "kg", tags: "natural dieta cha vitamina" },
-    { name: "Cópia de Chave / Reparo Elétrico ou Hidráulico", category: "manutencao", unit: "serv", tags: "chaveiro eletricista encanador manutencao" },
+    { name: 'Smart TV LED 43" / 50" 4K', category: "moveis_eletro", unit: "un", tags: "eletrodomesticos televisao sala" }
 ];
 
 let citiesData = [...INITIAL_CITIES];
@@ -625,7 +478,6 @@ function loadCacheFromStorage() {
                         plan,
                         requestedPlan,
                         pendingActivation,
-                        planStartedAt: s.planStartedAt || s.plan_started_at || s.createdAt || null,
                         featured: getPlanConfig(effPlan).isPaid
                     };
                 });
@@ -682,6 +534,8 @@ function startLiveOfferWatcher() {
     _liveOfferWatcherStarted = true;
     _lastVisibleOffersFingerprint = computeVisibleOffersFingerprint();
 
+    // Sem setInterval automático contínuo para não travar a interface nem interromper toques/cliques.
+    // Revalida apenas quando o usuário volta para a aba/app ou clica no mapa/lista.
     document.addEventListener("visibilitychange", () => {
         if (!document.hidden) {
             refreshLiveOffersIfChanged(false);
@@ -691,6 +545,7 @@ function startLiveOfferWatcher() {
         refreshLiveOffersIfChanged(false);
     });
 }
+
 
 const STORAGE_DEVICE_ID_KEY = "ontabaratto_device_uuid_v1";
 const STORAGE_INSTALL_SENT_KEY = "ontabaratto_install_logged_v1";
@@ -727,18 +582,15 @@ async function trackAppInstallEvent(source = "appinstalled") {
     try {
         if (localStorage.getItem(STORAGE_INSTALL_SENT_KEY) === "1") return;
         const deviceId = getOrCreateAppDeviceId();
-        const { error } = await executarComLimiteTempo(
-            supabaseClient.from("app_telemetry").insert([
-                {
-                    device_id: deviceId,
-                    event_type: "install",
-                    display_mode: isRunningStandalonePwa() ? "standalone" : source,
-                    city_id: activeCityId || "centenario",
-                    created_at: new Date().toISOString()
-                }
-            ]),
-            { error: null }
-        );
+        const { error } = await supabaseClient.from("app_telemetry").insert([
+            {
+                device_id: deviceId,
+                event_type: "install",
+                display_mode: isRunningStandalonePwa() ? "standalone" : source,
+                city_id: activeCityId || "centenario",
+                created_at: new Date().toISOString()
+            }
+        ]);
         if (!error) {
             localStorage.setItem(STORAGE_INSTALL_SENT_KEY, "1");
         }
@@ -757,18 +609,15 @@ async function trackDailyAppOpen() {
         if (localStorage.getItem(STORAGE_DAILY_OPEN_KEY) === todayKey) return;
 
         const deviceId = getOrCreateAppDeviceId();
-        const { error } = await executarComLimiteTempo(
-            supabaseClient.from("app_telemetry").insert([
-                {
-                    device_id: deviceId,
-                    event_type: "open",
-                    display_mode: standalone ? "standalone" : "browser",
-                    city_id: activeCityId || "centenario",
-                    created_at: new Date().toISOString()
-                }
-            ]),
-            { error: null }
-        );
+        const { error } = await supabaseClient.from("app_telemetry").insert([
+            {
+                device_id: deviceId,
+                event_type: "open",
+                display_mode: standalone ? "standalone" : "browser",
+                city_id: activeCityId || "centenario",
+                created_at: new Date().toISOString()
+            }
+        ]);
         if (!error) {
             localStorage.setItem(STORAGE_DAILY_OPEN_KEY, todayKey);
         }
@@ -794,23 +643,20 @@ async function loadAdminTelemetryStats() {
         todayStart.setHours(0, 0, 0, 0);
         const todayStartIso = todayStart.toISOString();
 
-        const [installRes, recentOpensRes] = await executarComLimiteTempo(
-            Promise.all([
-                supabaseClient
-                    .from("app_telemetry")
-                    .select("device_id")
-                    .eq("event_type", "install"),
-                supabaseClient
-                    .from("app_telemetry")
-                    .select("device_id, created_at")
-                    .eq("event_type", "open")
-                    .gte("created_at", sevenDaysAgoIso)
-            ]),
-            [null, null]
-        );
+        const [installRes, recentOpensRes] = await Promise.all([
+            supabaseClient
+                .from("app_telemetry")
+                .select("device_id")
+                .eq("event_type", "install"),
+            supabaseClient
+                .from("app_telemetry")
+                .select("device_id, created_at")
+                .eq("event_type", "open")
+                .gte("created_at", sevenDaysAgoIso)
+        ]);
 
-        if (!installRes || !recentOpensRes || installRes.error || recentOpensRes.error) {
-            const errMsg = ((installRes && installRes.error) || (recentOpensRes && recentOpensRes.error) || {}).message || "Tempo esgotado ou indisponível.";
+        if (installRes.error || recentOpensRes.error) {
+            const errMsg = (installRes.error || recentOpensRes.error).message || "";
             if (statusEl) {
                 statusEl.textContent = /app_telemetry/i.test(errMsg)
                     ? "Crie a tabela app_telemetry no Supabase para ativar a contagem."
@@ -865,11 +711,10 @@ async function loadAllFromSupabase() {
 
     try {
         try {
-            const cityRes = await executarComLimiteTempo(
-                supabaseClient.from("cities").select("*").order("sort_order", { ascending: true }),
-                null
-            );
-            const cityRows = cityRes && cityRes.data;
+            const { data: cityRows } = await supabaseClient
+                .from("cities")
+                .select("*")
+                .order("sort_order", { ascending: true });
 
             if (Array.isArray(cityRows) && cityRows.length > 0) {
                 const merged = [...INITIAL_CITIES];
@@ -892,20 +737,10 @@ async function loadAllFromSupabase() {
             }
         } catch (_) {}
 
-        const resPair = await executarComLimiteTempo(
-            Promise.all([
-                supabaseClient.from("stores").select("*").order("created_at", { ascending: false }),
-                supabaseClient.from("offers").select("*")
-            ]),
-            null
-        );
-
-        if (!resPair) {
-            console.warn("Sincronização inicial com Supabase atingiu o limite de 3s; mantendo cache local.");
-            return;
-        }
-
-        const [sRes, oRes] = resPair;
+        const [sRes, oRes] = await Promise.all([
+            supabaseClient.from("stores").select("*").order("created_at", { ascending: false }),
+            supabaseClient.from("offers").select("*")
+        ]);
 
         if (sRes.error) {
             console.error("Erro ao carregar stores do Supabase:", sRes.error);
@@ -919,6 +754,7 @@ async function loadAllFromSupabase() {
         storesData = (sRes.data || [])
             .filter((s) => !s.city_id || validCityIds.has(s.city_id))
             .map((s) => {
+                const nowMs = Date.now();
                 const storeOffers = offerRows
                     .filter((o) => String(o.store_id) === String(s.id))
                     .map((o) => ({
@@ -935,7 +771,8 @@ async function loadAllFromSupabase() {
                         updatedAt: o.updated_at || null,
                         startsAt: o.starts_at || o.created_at || null,
                         expiresAt: o.expires_at || null
-                    }));
+                    }))
+;
 
                 const plan = normalizePlanId(s.plan);
                 const requestedPlan = normalizePlanId(s.requested_plan || s.requestedPlan || plan);
@@ -957,7 +794,6 @@ async function loadAllFromSupabase() {
                     plan,
                     requestedPlan,
                     pendingActivation,
-                    planStartedAt: s.plan_started_at || s.created_at || new Date().toISOString(),
                     featured: getPlanConfig(effPlan).canHighlight,
                     whatsapp: s.whatsapp || "",
                     distance: "",
@@ -1219,7 +1055,6 @@ function initMap() {
     markersLayer = L.layerGroup().addTo(map);
 
     map.on("click", () => {
-        closeFloatingCascadePopover();
         closeBottomSheet();
     });
 
@@ -1264,12 +1099,11 @@ async function identifyMerchantStoreByDoc() {
         btn.disabled = true;
         btn.textContent = "Buscando...";
         try {
-            const res = await executarComLimiteTempo(
-                supabaseClient.from("stores").select("*").eq("document", docDigits).maybeSingle(),
-                null
-            );
-            const data = res && res.data;
-            const error = res && res.error;
+            const { data, error } = await supabaseClient
+                .from("stores")
+                .select("*")
+                .eq("document", docDigits)
+                .maybeSingle();
 
             if (!error && data && data.id) {
                 const plan = normalizePlanId(data.plan);
@@ -1291,7 +1125,6 @@ async function identifyMerchantStoreByDoc() {
                     plan,
                     requestedPlan,
                     pendingActivation,
-                    planStartedAt: data.plan_started_at || data.created_at || new Date().toISOString(),
                     featured: getPlanConfig(effPlan).canHighlight,
                     whatsapp: data.whatsapp || "",
                     distance: "",
@@ -1356,12 +1189,11 @@ async function recoverStorePinByDoc() {
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[11px]"></i> <span>Buscando...</span>';
         }
         try {
-            const res = await executarComLimiteTempo(
-                supabaseClient.from("stores").select("*").eq("document", docDigits).maybeSingle(),
-                null
-            );
-            const data = res && res.data;
-            const error = res && res.error;
+            const { data, error } = await supabaseClient
+                .from("stores")
+                .select("*")
+                .eq("document", docDigits)
+                .maybeSingle();
             if (!error && data && data.id) {
                 const plan = normalizePlanId(data.plan);
                 const requestedPlan = normalizePlanId(data.requested_plan || data.requestedPlan || plan);
@@ -1517,34 +1349,19 @@ function evaluateOfferQuota(store) {
     const reqCfg = getPlanConfig(store.requestedPlan || store.plan);
 
     if (cfg.isPaid) {
-        const cycle = getPaidCycleInfo(store);
         const activeCount = (store.offers || []).length;
         const maxOffers = cfg.maxActiveOffers;
-        if (cycle.isExpired) {
-            return {
-                allowed: false,
-                pendingVerify: false,
-                expiredPaid: true,
-                message: `Seu plano ${cfg.shortLabel} completou 30 dias e expirou. Novas publicações e destaques estão pausados até confirmar a renovação.`
-            };
-        }
         if (activeCount >= maxOffers) {
             return {
                 allowed: false,
                 pendingVerify: false,
-                expiredPaid: false,
-                message: `Limite do plano ${cfg.shortLabel} atingido (${activeCount}/${maxOffers} ofertas ativas • ${cycle.remainingDays}d do ciclo).`
+                message: `Limite do plano ${cfg.shortLabel} atingido (${activeCount}/${maxOffers} ofertas ativas).`
             };
         }
-        const nearNote = cycle.isNearExpiry
-            ? ` • ⚠️ Vence em ${cycle.remainingDays}d (solicite a renovação).`
-            : ` • Ciclo de 30d: ${cycle.remainingDays}d restantes.`;
         return {
             allowed: true,
             pendingVerify: false,
-            expiredPaid: false,
-            nearExpiryPaid: cycle.isNearExpiry,
-            message: `${cfg.shortLabel}: ${activeCount}/${maxOffers} ofertas ativas${nearNote}`
+            message: `${cfg.shortLabel}: ${activeCount}/${maxOffers} ofertas ativas.`
         };
     }
 
@@ -1594,15 +1411,8 @@ function updateStoreLimitBanner() {
     textEl.textContent = info.message;
 
     if (pendingWaBtn) {
-        const spanEl = pendingWaBtn.querySelector("span");
         if (store && isActivationPending(store)) {
             pendingWaBtn.href = buildActivationRequestWhatsappUrl(store);
-            if (spanEl) spanEl.textContent = "Solicitar ativação no WhatsApp";
-            pendingWaBtn.classList.remove("hidden");
-            pendingWaBtn.classList.add("flex");
-        } else if (store && info.expiredPaid) {
-            pendingWaBtn.href = buildRenewalRequestWhatsappUrl(store);
-            if (spanEl) spanEl.textContent = "Renovar plano no WhatsApp";
             pendingWaBtn.classList.remove("hidden");
             pendingWaBtn.classList.add("flex");
         } else {
@@ -2200,182 +2010,8 @@ function updateAppUI() {
     renderListView(filteredStores);
 }
 
-function closeFloatingCascadePopover() {
-    const pop = document.getElementById("floatingPinCascadePopover");
-    if (pop) {
-        pop.remove();
-    }
-}
-
-function openFloatingCascadePopover(storeId, markerLatLng) {
-    closeFloatingCascadePopover();
-    closeBottomSheet();
-
-    const filteredStores = getFilteredStores();
-    const store =
-        filteredStores.find((s) => String(s.id) === String(storeId)) ||
-        storesData.find((s) => String(s.id) === String(storeId));
-    if (!store) return;
-
-    const nowMs = Date.now();
-    const offers = [...(store.filteredOffers || store.offers || [])]
-        .filter((o) => isOfferVisibleNow(o, nowMs))
-        .sort((a, b) => a.price - b.price);
-
-    if (offers.length === 0) return;
-
-    selectedStoreId = store.id;
-    renderMapPins(filteredStores);
-
-    const mapEl = document.getElementById("map");
-    if (!mapEl) return;
-
-    let anchorX = Math.round(mapEl.clientWidth * 0.5);
-    let anchorY = Math.round(mapEl.clientHeight * 0.42);
-    if (map && markerLatLng) {
-        const pt = map.latLngToContainerPoint(markerLatLng);
-        anchorX = Math.round(pt.x);
-        anchorY = Math.round(pt.y);
-    }
-
-    const popWidth = Math.min(290, Math.max(240, mapEl.clientWidth - 28));
-    const leftPx = Math.min(
-        Math.max(14, anchorX - Math.round(popWidth / 2)),
-        Math.max(14, mapEl.clientWidth - popWidth - 14)
-    );
-    const estHeight = Math.min(310, 56 + offers.length * 64);
-    const topPx = anchorY - estHeight - 16 >= 110
-        ? anchorY - estHeight - 16
-        : Math.min(anchorY + 28, Math.max(115, mapEl.clientHeight - estHeight - 120));
-
-    const pop = document.createElement("div");
-    pop.id = "floatingPinCascadePopover";
-    pop.className = "fixed z-[1150] rounded-2xl border border-gray-200/90 shadow-2xl p-2.5 transition-all";
-    pop.style.cssText = `
-        left: ${leftPx}px;
-        top: ${topPx}px;
-        width: ${popWidth}px;
-        max-height: 315px;
-        overflow-y: auto;
-        background: rgba(255, 255, 255, 0.90);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-    `;
-    pop.addEventListener("click", (ev) => ev.stopPropagation());
-
-    const itemsHtml = offers
-        .map((offer, idx) => {
-            const emoji = CATEGORY_EMOJI[offer.category] || "🏷️";
-            const discount =
-                offer.oldPrice && offer.oldPrice > offer.price
-                    ? Math.round(((offer.oldPrice - offer.price) / offer.oldPrice) * 100)
-                    : null;
-            const cascadeStyle = idx > 0
-                ? "margin-top: -3px; background: rgba(255, 255, 255, 0.86);"
-                : "background: rgba(255, 255, 255, 0.95);";
-
-            return `
-                <button type="button"
-                        data-cascade-offer-id="${offer.id}"
-                        style="${cascadeStyle}"
-                        class="w-full text-left rounded-xl p-2.5 border ${idx === 0 ? "border-amber-400" : "border-gray-200/80"} hover:border-emerald-500 flex items-center justify-between gap-2 shadow-xs transition">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <div class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center text-base shrink-0">
-                            ${emoji}
-                        </div>
-                        <div class="min-w-0">
-                            <div class="text-xs font-extrabold text-gray-900 truncate">${offer.product}</div>
-                            <div class="text-[10px] text-gray-500 flex items-center gap-1 mt-0.5">
-                                <span>#${idx + 1}</span>
-                                ${discount ? `<span class="bg-red-600 text-white font-extrabold px-1 rounded">-${discount}%</span>` : ""}
-                                <span>• ${formatOfferScheduleBadge(offer)}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="text-right shrink-0">
-                        <div class="text-xs sm:text-sm font-extrabold text-emerald-600">${formatBRL(offer.price)}</div>
-                        <div class="text-[10px] text-gray-400">/ ${offer.unit || "un"}</div>
-                    </div>
-                </button>
-            `;
-        })
-        .join("");
-
-    pop.innerHTML = `
-        <div class="flex items-center justify-between gap-2 pb-2 mb-1.5 border-b border-gray-200/80">
-            <div class="min-w-0">
-                <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Escolha uma oferta</div>
-                <div class="text-xs font-bold text-gray-900 truncate">${store.name} (${offers.length})</div>
-            </div>
-            <button type="button" id="closeFloatingCascadeBtn"
-                    class="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center shrink-0 transition"
-                    title="Fechar">
-                <i class="fa-solid fa-xmark text-xs"></i>
-            </button>
-        </div>
-        <div class="flex flex-col gap-1.5">
-            ${itemsHtml}
-        </div>
-    `;
-
-    document.body.appendChild(pop);
-
-    const closeBtn = pop.querySelector("#closeFloatingCascadeBtn");
-    if (closeBtn) {
-        closeBtn.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            closeFloatingCascadePopover();
-        });
-    }
-
-    pop.querySelectorAll("[data-cascade-offer-id]").forEach((btn) => {
-        btn.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            const chosenOfferId = btn.getAttribute("data-cascade-offer-id");
-            closeFloatingCascadePopover();
-            openStoreBottomSheet(store.id, chosenOfferId);
-        });
-    });
-}
-
-function ensurePlusBadgeOscillationStyle() {
-    if (document.getElementById("plusBadgeOscillateStyle")) return;
-    const style = document.createElement("style");
-    style.id = "plusBadgeOscillateStyle";
-    style.textContent = `
-        @keyframes plusBadgeColorShift {
-            0% {
-                background-color: #dc2626;
-                box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
-                transform: scale(1);
-            }
-            33% {
-                background-color: #ea580c;
-                box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.25);
-                transform: scale(1.06);
-            }
-            66% {
-                background-color: #d97706;
-                box-shadow: 0 0 0 5px rgba(217, 119, 6, 0.22);
-                transform: scale(1.08);
-            }
-            100% {
-                background-color: #dc2626;
-                box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
-                transform: scale(1);
-            }
-        }
-        [data-plus-badge="1"] {
-            animation: plusBadgeColorShift 2.2s ease-in-out infinite;
-            will-change: background-color, transform, box-shadow;
-        }
-    `;
-    document.head.appendChild(style);
-}
-
 function renderMapPins(stores) {
     if (!markersLayer) return;
-    ensurePlusBadgeOscillationStyle();
     markersLayer.clearLayers();
 
     stores.forEach((store) => {
@@ -2403,7 +2039,7 @@ function renderMapPins(stores) {
                 ${
                     extraCount > 0
                         ? `
-                    <span data-plus-badge="1" title="Mais ofertas disponíveis" class="ml-0.5 bg-red-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full shadow-sm">
+                    <span class="ml-0.5 bg-red-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full shadow-sm">
                         +${extraCount}
                     </span>
                 `
@@ -2422,19 +2058,7 @@ function renderMapPins(stores) {
         const marker = L.marker([store.lat, store.lng], { icon: customIcon });
         marker.on("click", (e) => {
             L.DomEvent.stopPropagation(e);
-            const clickedPlusBadge = Boolean(
-                e &&
-                e.originalEvent &&
-                e.originalEvent.target &&
-                e.originalEvent.target.closest &&
-                e.originalEvent.target.closest('[data-plus-badge="1"]')
-            );
-            if (extraCount > 0 && clickedPlusBadge) {
-                openFloatingCascadePopover(store.id, e.latlng || marker.getLatLng());
-            } else {
-                closeFloatingCascadePopover();
-                openStoreBottomSheet(store.id, mainOffer.id);
-            }
+            openStoreBottomSheet(store.id);
         });
 
         markersLayer.addLayer(marker);
@@ -2449,71 +2073,7 @@ function getStoreBadgeLabel(store) {
     return "PARCEIRO DESTAQUE";
 }
 
-function scrollStoreCarouselBy(direction = 1) {
-    const carouselEl = document.getElementById("sheetOffersCarousel");
-    if (!carouselEl) return;
-    const step = Math.max(200, Math.round(carouselEl.clientWidth * 0.78));
-    carouselEl.scrollBy({
-        left: direction * step,
-        behavior: "smooth"
-    });
-}
-
-function updateStoreCarouselNavState() {
-    const carouselEl = document.getElementById("sheetOffersCarousel");
-    const prevBtn = document.getElementById("sheetCarouselPrevBtn");
-    const nextBtn = document.getElementById("sheetCarouselNextBtn");
-    const counterEl = document.getElementById("sheetCarouselCounter");
-    const dotsEl = document.getElementById("sheetCarouselDots");
-    if (!carouselEl) return;
-
-    const cards = Array.from(carouselEl.querySelectorAll("[data-sheet-offer-card]"));
-    const total = cards.length;
-    const maxScroll = Math.max(0, carouselEl.scrollWidth - carouselEl.clientWidth);
-    const currentScroll = carouselEl.scrollLeft;
-
-    if (prevBtn) {
-        const atStart = currentScroll <= 6;
-        prevBtn.disabled = atStart;
-        prevBtn.classList.toggle("opacity-35", atStart);
-        prevBtn.classList.toggle("pointer-events-none", atStart);
-    }
-
-    if (nextBtn) {
-        const atEnd = maxScroll <= 6 || currentScroll >= maxScroll - 6;
-        nextBtn.disabled = atEnd;
-        nextBtn.classList.toggle("opacity-35", atEnd);
-        nextBtn.classList.toggle("pointer-events-none", atEnd);
-    }
-
-    if (total > 0) {
-        let activeIdx = 0;
-        let minDist = Infinity;
-        cards.forEach((card, idx) => {
-            const dist = Math.abs(card.offsetLeft - currentScroll);
-            if (dist < minDist) {
-                minDist = dist;
-                activeIdx = idx;
-            }
-        });
-
-        if (counterEl) {
-            counterEl.textContent = `${activeIdx + 1}/${total}`;
-        }
-
-        if (dotsEl) {
-            dotsEl.querySelectorAll("[data-sheet-dot-idx]").forEach((dot, idx) => {
-                const isCurrent = idx === activeIdx;
-                dot.className = isCurrent
-                    ? "w-4 h-1.5 rounded-full bg-emerald-600 transition-all"
-                    : "w-1.5 h-1.5 rounded-full bg-gray-300 hover:bg-gray-400 transition-all";
-            });
-        }
-    }
-}
-
-function openStoreBottomSheet(storeId, preferredOfferId = null) {
-    closeFloatingCascadePopover();
+function openStoreBottomSheet(storeId) {
     selectedStoreId = storeId;
     const filteredStores = getFilteredStores();
     const store =
@@ -2522,21 +2082,11 @@ function openStoreBottomSheet(storeId, preferredOfferId = null) {
     if (!store) return;
 
     const nowMs = Date.now();
-    const rawOffers = (store.filteredOffers || store.offers || []).filter((o) => isOfferVisibleNow(o, nowMs));
-    if (rawOffers.length === 0) {
+    const offersToShow = (store.filteredOffers || store.offers || []).filter((o) => isOfferVisibleNow(o, nowMs));
+    if (offersToShow.length === 0) {
         closeBottomSheet();
         return;
     }
-
-    const offersToShow = [...rawOffers];
-    if (preferredOfferId) {
-        const prefIdx = offersToShow.findIndex((o) => String(o.id) === String(preferredOfferId));
-        if (prefIdx > 0) {
-            const [chosen] = offersToShow.splice(prefIdx, 1);
-            offersToShow.unshift(chosen);
-        }
-    }
-
     const paid = hasPaidPlan(store);
     const highlight = isStoreHighlighted(store, offersToShow[0]);
 
@@ -2547,37 +2097,14 @@ function openStoreBottomSheet(storeId, preferredOfferId = null) {
 
     const headerEl = document.getElementById("sheetStoreHeader");
     headerEl.innerHTML = `
-        <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 flex-wrap min-w-0">
-                <h3 class="text-base sm:text-lg font-extrabold text-gray-900 truncate">${store.name}</h3>
-                ${
-                    highlight
-                        ? `
-                    <span class="bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-extrabold px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
-                        <i class="fa-solid fa-star text-amber-500"></i> ${getStoreBadgeLabel(store)}
-                    </span>
-                `
-                        : ""
-                }
-            </div>
+        <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-base sm:text-lg font-extrabold text-gray-900">${store.name}</h3>
             ${
-                offersToShow.length > 1
+                highlight
                     ? `
-                <div class="flex items-center gap-1.5 shrink-0 mr-6">
-                    <span id="sheetCarouselCounter" class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                        1/${offersToShow.length}
-                    </span>
-                    <button type="button" id="sheetCarouselPrevBtn" onclick="scrollStoreCarouselBy(-1)"
-                            class="w-7 h-7 rounded-full border border-gray-200 bg-white hover:bg-gray-50 active:scale-95 text-gray-700 flex items-center justify-center shadow-xs transition"
-                            title="Oferta anterior">
-                        <i class="fa-solid fa-chevron-left text-[11px]"></i>
-                    </button>
-                    <button type="button" id="sheetCarouselNextBtn" onclick="scrollStoreCarouselBy(1)"
-                            class="w-7 h-7 rounded-full border border-emerald-500 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white flex items-center justify-center shadow-xs transition"
-                            title="Próxima oferta">
-                        <i class="fa-solid fa-chevron-right text-[11px]"></i>
-                    </button>
-                </div>
+                <span class="bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-extrabold px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <i class="fa-solid fa-star text-amber-500"></i> ${getStoreBadgeLabel(store)}
+                </span>
             `
                     : ""
             }
@@ -2592,20 +2119,17 @@ function openStoreBottomSheet(storeId, preferredOfferId = null) {
     `;
 
     const carouselEl = document.getElementById("sheetOffersCarousel");
-    carouselEl.className = "flex gap-2.5 overflow-x-auto pb-2 snap-x snap-mandatory scroll-smooth";
     carouselEl.innerHTML = offersToShow
-        .map((offer, idx) => {
+        .map((offer) => {
             const emoji = CATEGORY_EMOJI[offer.category] || "🏷️";
             const discount =
                 offer.oldPrice && offer.oldPrice > offer.price
                     ? Math.round(((offer.oldPrice - offer.price) / offer.oldPrice) * 100)
                     : null;
             const auditLabel = formatOfferAuditText(offer);
-            const isSelectedOffer = Boolean(preferredOfferId && idx === 0);
 
             return `
-                <div data-sheet-offer-card="${idx}"
-                     class="snap-start min-w-[210px] max-w-[228px] w-[72vw] sm:w-[225px] ${isSelectedOffer ? "bg-amber-50/70 border-amber-400 ring-1 ring-amber-200" : "bg-gray-50 border-gray-200/90"} rounded-2xl p-3 border flex flex-col justify-between shrink-0 relative">
+                <div class="min-w-[225px] max-w-[245px] bg-gray-50 rounded-2xl p-3 border border-gray-200/90 flex flex-col justify-between shrink-0 relative">
                     ${
                         discount
                             ? `
@@ -2659,41 +2183,6 @@ function openStoreBottomSheet(storeId, preferredOfferId = null) {
         })
         .join("");
 
-    let navStrip = document.getElementById("sheetCarouselNavStrip");
-    if (!navStrip) {
-        navStrip = document.createElement("div");
-        navStrip.id = "sheetCarouselNavStrip";
-        navStrip.className = "mt-1.5 flex items-center justify-between gap-2 text-[11px] text-gray-500";
-        carouselEl.parentNode.insertBefore(navStrip, carouselEl.nextSibling);
-    }
-
-    if (offersToShow.length > 1) {
-        const dotsHtml = offersToShow
-            .map((_, idx) => {
-                return `<button type="button" data-sheet-dot-idx="${idx}" onclick="scrollToStoreOfferCard(${idx})" aria-label="Ir para oferta ${idx + 1}" class="${idx === 0 ? "w-4 h-1.5 rounded-full bg-emerald-600 transition-all" : "w-1.5 h-1.5 rounded-full bg-gray-300 hover:bg-gray-400 transition-all"}"></button>`;
-            })
-            .join("");
-
-        navStrip.className = "mt-1.5 flex items-center justify-between gap-2 text-[11px] text-gray-500";
-        navStrip.innerHTML = `
-            <span class="inline-flex items-center gap-1 font-semibold text-gray-600">
-                <i class="fa-solid fa-arrows-left-right text-[10px] text-emerald-600"></i>
-                <span>Arraste ou use &lt; &gt; para ver as demais</span>
-            </span>
-            <div id="sheetCarouselDots" class="flex items-center gap-1">${dotsHtml}</div>
-        `;
-    } else {
-        navStrip.className = "hidden";
-        navStrip.innerHTML = "";
-    }
-
-    carouselEl.scrollLeft = 0;
-    if (!carouselEl._navBound) {
-        carouselEl._navBound = true;
-        carouselEl.addEventListener("scroll", updateStoreCarouselNavState, { passive: true });
-    }
-    setTimeout(updateStoreCarouselNavState, 60);
-
     const firstOffer = offersToShow[0];
     const firstAudit = firstOffer ? formatOfferAuditText(firstOffer) : "";
     const actionsEl = document.getElementById("sheetActionButtons");
@@ -2720,7 +2209,7 @@ function openStoreBottomSheet(storeId, preferredOfferId = null) {
                         <i class="fa-brands fa-whatsapp text-base"></i>
                         <span>WhatsApp</span>
                     </a>
-                    <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "'")}', '${firstOffer.product.replace(/'/g, "'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "'")}')"
+                    <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\\'")}', '${firstOffer.product.replace(/'/g, "\\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\\'")}')"
                        class="col-span-2 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-bold py-3 rounded-xl flex items-center justify-center transition"
                        title="Compartilhar oferta">
                         <i class="fa-solid fa-share-nodes"></i>
@@ -2736,7 +2225,7 @@ function openStoreBottomSheet(storeId, preferredOfferId = null) {
                             <i class="fa-brands fa-whatsapp text-base"></i>
                             <span>Chamar no WhatsApp</span>
                         </a>
-                        <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "'")}', '${firstOffer.product.replace(/'/g, "'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "'")}')"
+                        <button type="button" onclick="shareStoreOffer('${store.name.replace(/'/g, "\\'")}', '${firstOffer.product.replace(/'/g, "\\'")}', '${formatBRL(firstOffer.price)}', '${firstAudit.replace(/'/g, "\\'")}')"
                            class="col-span-2 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-bold py-3 rounded-xl flex items-center justify-center transition"
                            title="Compartilhar oferta">
                             <i class="fa-solid fa-share-nodes"></i>
@@ -2757,197 +2246,12 @@ function openStoreBottomSheet(storeId, preferredOfferId = null) {
     sheet.classList.add("open");
 }
 
-function scrollToStoreOfferCard(idx) {
-    const carouselEl = document.getElementById("sheetOffersCarousel");
-    if (!carouselEl) return;
-    const card = carouselEl.querySelector(`[data-sheet-offer-card="${idx}"]`);
-    if (card) {
-        carouselEl.scrollTo({
-            left: Math.max(0, card.offsetLeft - 4),
-            behavior: "smooth"
-        });
-    }
-}
-
 function closeBottomSheet() {
-    closeFloatingCascadePopover();
     selectedStoreId = null;
     const sheet = document.getElementById("storeBottomSheet");
     sheet.classList.remove("open");
     sheet.classList.add("closed");
     renderMapPins(getFilteredStores());
-}
-
-let _activeSharePayload = null;
-
-function isDesktopDeviceForShare() {
-    const ua = String(navigator.userAgent || "").toLowerCase();
-    const isMobileUa = /android|iphone|ipad|ipod|windows phone|mobile/.test(ua);
-    const hasTouch = (navigator.maxTouchPoints || 0) > 1 && window.innerWidth < 900;
-    return !isMobileUa && !hasTouch;
-}
-
-function closeShareOfferModal() {
-    const modal = document.getElementById("customShareOfferModal");
-    if (modal) modal.remove();
-}
-
-async function copyCurrentShareText() {
-    if (!_activeSharePayload) return;
-    const text = _activeSharePayload.shareText;
-    let ok = false;
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        try {
-            await navigator.clipboard.writeText(text);
-            ok = true;
-        } catch (_) {}
-    }
-    if (!ok) {
-        try {
-            const ta = document.createElement("textarea");
-            ta.value = text;
-            ta.style.position = "fixed";
-            ta.style.opacity = "0";
-            document.body.appendChild(ta);
-            ta.focus();
-            ta.select();
-            ok = document.execCommand("copy");
-            document.body.removeChild(ta);
-        } catch (_) {}
-    }
-    showToast(ok ? "Texto e link da oferta copiados!" : "Não foi possível copiar automaticamente.");
-}
-
-async function triggerNativeMobileShareFromModal() {
-    if (!_activeSharePayload) return;
-    const { shareText, appUrl } = _activeSharePayload;
-    if (navigator.share) {
-        try {
-            if (navigator.canShare) {
-                const resp = await requisicaoComLimiteTempo("icone-horizontal-branco-1200.jpeg", {}, NETWORK_TIMEOUT_MS);
-                if (resp && resp.ok) {
-                    const blob = await resp.blob();
-                    const file = new File([blob], "icone-horizontal-branco-1200.jpeg", {
-                        type: blob.type || "image/jpeg"
-                    });
-                    if (navigator.canShare({ files: [file] })) {
-                        await navigator.share({
-                            title: "OnTáBaratto",
-                            text: shareText,
-                            files: [file]
-                        });
-                        closeShareOfferModal();
-                        return;
-                    }
-                }
-            }
-            await navigator.share({
-                title: "OnTáBaratto",
-                text: shareText,
-                url: appUrl
-            });
-            closeShareOfferModal();
-        } catch (err) {
-            if (err && err.name !== "AbortError") {
-                showToast("Não foi possível abrir o compartilhamento do sistema.");
-            }
-        }
-    }
-}
-
-function openShareOfferModal(payload) {
-    closeShareOfferModal();
-    _activeSharePayload = payload;
-
-    const { storeName, product, price, auditInfo, shareText, appUrl } = payload;
-    const encodedText = encodeURIComponent(shareText);
-    const encodedUrl = encodeURIComponent(appUrl);
-
-    const waUrl = `https://api.whatsapp.com/send?text=${encodedText}`;
-    const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedText}`;
-    const tgUrl = `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`;
-    const xUrl = `https://twitter.com/intent/tweet?text=${encodedText}`;
-
-    const overlay = document.createElement("div");
-    overlay.id = "customShareOfferModal";
-    overlay.className = "fixed inset-0 z-[1300] bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-4";
-    overlay.addEventListener("click", (e) => {
-        if (e.target === overlay) closeShareOfferModal();
-    });
-
-    const hasSystemShare = Boolean(navigator.share);
-
-    overlay.innerHTML = `
-        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-gray-200 overflow-hidden animate-fadeIn">
-            <div class="px-4 py-3.5 border-b border-gray-100 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Compartilhar Oferta</div>
-                    <h4 class="text-sm sm:text-base font-extrabold text-gray-900 truncate">${product} • ${price}</h4>
-                </div>
-                <button type="button" onclick="closeShareOfferModal()"
-                        class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center shrink-0 transition"
-                        title="Fechar">
-                    <i class="fa-solid fa-xmark text-sm"></i>
-                </button>
-            </div>
-
-            <div class="p-4 space-y-3.5">
-                <div class="rounded-2xl bg-gray-50 border border-gray-200/80 p-3 text-xs text-gray-700 space-y-1">
-                    <div class="font-bold text-gray-900">📍 ${storeName}</div>
-                    ${auditInfo ? `<div class="text-[11px] text-gray-500">🕒 ${auditInfo}</div>` : ""}
-                    <div class="text-[11px] text-emerald-700 truncate">${appUrl}</div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2">
-                    <a href="${waUrl}" target="_blank" rel="noopener noreferrer" onclick="closeShareOfferModal()"
-                       class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition">
-                        <i class="fa-brands fa-whatsapp text-base"></i>
-                        <span>WhatsApp</span>
-                    </a>
-
-                    <a href="${fbUrl}" target="_blank" rel="noopener noreferrer" onclick="closeShareOfferModal()"
-                       class="py-2.5 px-3 rounded-xl bg-[#1877F2] hover:opacity-95 active:scale-95 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition">
-                        <i class="fa-brands fa-facebook text-base"></i>
-                        <span>Facebook</span>
-                    </a>
-
-                    <a href="${tgUrl}" target="_blank" rel="noopener noreferrer" onclick="closeShareOfferModal()"
-                       class="py-2.5 px-3 rounded-xl bg-[#229ED9] hover:opacity-95 active:scale-95 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition">
-                        <i class="fa-brands fa-telegram text-base"></i>
-                        <span>Telegram</span>
-                    </a>
-
-                    <a href="${xUrl}" target="_blank" rel="noopener noreferrer" onclick="closeShareOfferModal()"
-                       class="py-2.5 px-3 rounded-xl bg-gray-900 hover:bg-black active:scale-95 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition">
-                        <i class="fa-brands fa-x-twitter text-base"></i>
-                        <span>X / Twitter</span>
-                    </a>
-                </div>
-
-                <div class="grid ${hasSystemShare ? "grid-cols-2" : "grid-cols-1"} gap-2 pt-1">
-                    <button type="button" onclick="copyCurrentShareText()"
-                            class="py-2.5 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-800 font-bold text-xs flex items-center justify-center gap-1.5 transition">
-                        <i class="fa-regular fa-copy"></i>
-                        <span>Copiar texto e link</span>
-                    </button>
-
-                    ${
-                        hasSystemShare
-                            ? `
-                        <button type="button" onclick="triggerNativeMobileShareFromModal()"
-                                class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 active:scale-95 text-amber-900 font-bold text-xs flex items-center justify-center gap-1.5 transition">
-                            <i class="fa-solid fa-share-from-square"></i>
-                            <span>Mais apps (Instagram...)</span>
-                        </button>
-                    `
-                            : ""
-                    }
-                </div>
-            </div>
-        </div>
-    `;
-
-    document.body.appendChild(overlay);
 }
 
 async function shareStoreOffer(storeName, product, price, auditInfo) {
@@ -2959,14 +2263,29 @@ async function shareStoreOffer(storeName, product, price, auditInfo) {
         `📍 Local: ${storeName}${stampLine}\n` +
         `${appUrl}`;
 
-    openShareOfferModal({
-        storeName,
-        product,
-        price,
-        auditInfo,
-        shareText,
-        appUrl
-    });
+    if (navigator.share && navigator.canShare) {
+        try {
+            const resp = await fetch("icone-horizontal-branco-1200.jpeg");
+            const blob = await resp.blob();
+            const file = new File([blob], "icone-horizontal-branco-1200.jpeg", {
+                type: blob.type || "image/jpeg"
+            });
+
+            if (navigator.canShare({ files: [file] })) {
+                await navigator.share({
+                    title: "OnTáBaratto",
+                    text: shareText,
+                    files: [file]
+                });
+                return;
+            }
+        } catch (err) {
+            if (err && err.name === "AbortError") return;
+        }
+    }
+
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+    window.open(waUrl, "_blank", "noopener,noreferrer");
 }
 
 function toggleViewMode() {
@@ -3292,42 +2611,39 @@ async function geocodeStoreAddress(silentIfEmpty = false) {
 
     try {
         const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(fullQuery)}`;
-        const resp = await requisicaoComLimiteTempo(url, { headers: { Accept: "application/json" } }, NETWORK_TIMEOUT_MS);
-        if (resp && resp.ok) {
-            const results = await resp.json();
-            if (Array.isArray(results) && results.length > 0) {
-                const lat = parseFloat(results[0].lat);
-                const lng = parseFloat(results[0].lon);
-                if (!isNaN(lat) && !isNaN(lng)) {
-                    setPickerCoords(lat, lng);
-                    if (pickerMap) {
-                        pickerMap.setView([lat, lng], 17);
-                    }
-                    showToast("Localização encontrada! Confira ou arraste o pino no mapa.");
-                    return;
+        const resp = await fetch(url, { headers: { Accept: "application/json" } });
+        const results = await resp.json();
+
+        if (Array.isArray(results) && results.length > 0) {
+            const lat = parseFloat(results[0].lat);
+            const lng = parseFloat(results[0].lon);
+            if (!isNaN(lat) && !isNaN(lng)) {
+                setPickerCoords(lat, lng);
+                if (pickerMap) {
+                    pickerMap.setView([lat, lng], 17);
                 }
+                showToast("Localização encontrada! Confira ou arraste o pino no mapa.");
+                return;
             }
         }
 
         const fallbackQuery = `${street.replace(/,\s*\d+.*$/, "")}, ${cityName}, Paraná, Brasil`;
-        const fallbackResp = await requisicaoComLimiteTempo(
+        const fallbackResp = await fetch(
             `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(fallbackQuery)}`,
-            { headers: { Accept: "application/json" } },
-            NETWORK_TIMEOUT_MS
+            { headers: { Accept: "application/json" } }
         );
-        if (fallbackResp && fallbackResp.ok) {
-            const fallbackResults = await fallbackResp.json();
-            if (Array.isArray(fallbackResults) && fallbackResults.length > 0) {
-                const lat = parseFloat(fallbackResults[0].lat);
-                const lng = parseFloat(fallbackResults[0].lon);
-                if (!isNaN(lat) && !isNaN(lng)) {
-                    setPickerCoords(lat, lng);
-                    if (pickerMap) {
-                        pickerMap.setView([lat, lng], 16);
-                    }
-                    showToast("Rua encontrada! Arraste ou clique no mapa no ponto exato.");
-                    return;
+        const fallbackResults = await fallbackResp.json();
+
+        if (Array.isArray(fallbackResults) && fallbackResults.length > 0) {
+            const lat = parseFloat(fallbackResults[0].lat);
+            const lng = parseFloat(fallbackResults[0].lon);
+            if (!isNaN(lat) && !isNaN(lng)) {
+                setPickerCoords(lat, lng);
+                if (pickerMap) {
+                    pickerMap.setView([lat, lng], 16);
                 }
+                showToast("Rua encontrada! Arraste ou clique no mapa no ponto exato.");
+                return;
             }
         }
 
@@ -3568,90 +2884,52 @@ function toggleScheduleCustomInputs() {
     const mode = modeEl ? modeEl.value : "now";
     const isScheduled = mode === "scheduled";
 
-    if (boxEl) {
-        boxEl.classList.toggle("hidden", !isScheduled);
-    }
+    if (boxEl) boxEl.classList.toggle("hidden", !isScheduled);
 
-    if (isScheduled && startsEl && endsEl) {
-        if (!startsEl.value) {
-            startsEl.value = toDatetimeLocalInputValue(new Date());
+    if (isScheduled) {
+        const now = new Date();
+        if (startsEl && !startsEl.value) {
+            startsEl.value = toDatetimeLocalInputValue(now);
         }
-        const parsedStart = new Date(startsEl.value);
-        const safeStart = isNaN(parsedStart.getTime()) ? new Date() : parsedStart;
-        if (!endsEl.value) {
-            endsEl.value = toDatetimeLocalInputValue(
-                getDefaultEndDateFromValidity(safeStart, validityEl ? validityEl.value : "Válido por 72h")
+        const startRef = startsEl && startsEl.value ? new Date(startsEl.value) : now;
+        if (endsEl && !endsEl.value) {
+            const endRef = getDefaultEndDateFromValidity(
+                isNaN(startRef.getTime()) ? now : startRef,
+                validityEl ? validityEl.value : ""
             );
+            endsEl.value = toDatetimeLocalInputValue(endRef);
         }
-    }
-
-    if (helperEl) {
-        helperEl.textContent = isScheduled
-            ? "A oferta ficará visível no aplicativo apenas dentro do período de início e fim escolhidos."
-            : "A oferta entra no ar imediatamente e fica ativa conforme a validade escolhida (padrão 72h).";
+        if (helperEl) {
+            helperEl.textContent = "A oferta só aparece no app a partir do início agendado e sai automaticamente no fim do período.";
+        }
+    } else if (helperEl) {
+        helperEl.textContent = "A oferta entra no ar imediatamente e fica ativa conforme a validade escolhida (padrão 72h).";
     }
 }
 
 function applySchedulePresetFromValidity() {
     const modeEl = document.getElementById("formScheduleMode");
+    if (!modeEl || modeEl.value !== "scheduled") return;
     const startsEl = document.getElementById("formStartsAt");
     const endsEl = document.getElementById("formEndsAt");
     const validityEl = document.getElementById("formValidity");
-
-    if (!modeEl || modeEl.value !== "scheduled" || !endsEl || !validityEl) return;
-
-    const parsedStart = startsEl && startsEl.value ? new Date(startsEl.value) : new Date();
-    const safeStart = isNaN(parsedStart.getTime()) ? new Date() : parsedStart;
-    endsEl.value = toDatetimeLocalInputValue(getDefaultEndDateFromValidity(safeStart, validityEl.value));
-}
-
-function resolveOfferScheduleWindow(validityLabel) {
-    const now = new Date();
-    const modeEl = document.getElementById("formScheduleMode");
-    const startsEl = document.getElementById("formStartsAt");
-    const endsEl = document.getElementById("formEndsAt");
-    const mode = modeEl ? modeEl.value : "now";
-
-    if (mode === "scheduled") {
-        const startDate = startsEl && startsEl.value ? new Date(startsEl.value) : null;
-        const endDate = endsEl && endsEl.value ? new Date(endsEl.value) : null;
-
-        if (!startDate || isNaN(startDate.getTime())) {
-            return { error: "Informe a data e hora de início da oferta." };
-        }
-        if (!endDate || isNaN(endDate.getTime())) {
-            return { error: "Informe a data e hora de término da oferta." };
-        }
-        if (endDate.getTime() <= startDate.getTime()) {
-            return { error: "A data e hora de término deve ser posterior ao início." };
-        }
-
-        return {
-            startsAtIso: startDate.toISOString(),
-            expiresAtIso: endDate.toISOString()
-        };
+    const startRef = startsEl && startsEl.value ? new Date(startsEl.value) : new Date();
+    if (!isNaN(startRef.getTime()) && endsEl) {
+        endsEl.value = toDatetimeLocalInputValue(
+            getDefaultEndDateFromValidity(startRef, validityEl ? validityEl.value : "")
+        );
     }
-
-    const defaultEnd = getDefaultEndDateFromValidity(now, validityLabel);
-    return {
-        startsAtIso: now.toISOString(),
-        expiresAtIso: defaultEnd.toISOString()
-    };
 }
 
 function isOfferVisibleNow(offer, nowMs = Date.now()) {
     if (!offer) return false;
     if (offer.startsAt) {
         const startMs = new Date(offer.startsAt).getTime();
-        if (!isNaN(startMs) && nowMs < startMs) {
-            return false;
-        }
+        if (!isNaN(startMs) && nowMs < startMs) return false;
     }
     if (offer.expiresAt) {
-        const expMs = new Date(offer.expiresAt).getTime();
-        if (!isNaN(expMs) && nowMs > expMs) {
-            return false;
-        }
+        const endMs = new Date(offer.expiresAt).getTime();
+        if (!isNaN(endMs) && nowMs >= endMs) return false;
     }
     return true;
 }
@@ -3660,48 +2938,25 @@ async function handlePublishOffer(event) {
     event.preventDefault();
 
     const storeId = document.getElementById("identifiedStoreId").value;
-    const store = storesData.find((s) => String(s.id) === String(storeId));
-
-    if (!store) {
-        showToast("Identifique sua loja pelo CPF/CNPJ e PIN antes de publicar.");
+    const targetStore = storesData.find((s) => String(s.id) === String(storeId));
+    if (!targetStore || !unlockedStoreIds.has(String(targetStore.id))) {
+        showToast("Identifique sua loja com CPF/CNPJ e PIN antes de publicar.");
         return;
     }
 
-    if (!ensureStoreUnlockedWithPin(store, "publicar oferta")) {
-        return;
-    }
+    const cityId = targetStore.cityId || activeCityId;
+    const category = document.getElementById("formCategory").value;
+    const unit = document.getElementById("formUnit").value;
+    const validity = document.getElementById("formValidity").value;
+    const product = document.getElementById("formProduct").value.trim();
+    const oldPriceVal = parseFloat(document.getElementById("formOldPrice").value);
+    const priceVal = parseFloat(document.getElementById("formPrice").value);
+    const featured = canStoreUseHighlight(targetStore) && document.getElementById("formFeatured").checked;
 
-    const quota = evaluateOfferQuota(store);
+    const quota = evaluateOfferQuota(targetStore);
     if (!quota.allowed) {
         showToast(quota.message);
         updateStoreLimitBanner();
-        return;
-    }
-
-    const product = document.getElementById("formProduct").value.trim();
-    const category = document.getElementById("formCategory").value;
-    const unit = document.getElementById("formUnit").value;
-    const oldPriceVal = document.getElementById("formOldPrice").value;
-    const price = parseFloat(document.getElementById("formPrice").value);
-    const validity = document.getElementById("formValidity").value;
-    const allowHighlight = canStoreUseHighlight(store);
-    const allowSchedule = canStoreUseSchedule(store);
-    const featured = allowHighlight ? document.getElementById("formFeatured").checked : false;
-
-    const schedSelectEl = document.getElementById("formScheduleMode");
-    if (!allowSchedule && schedSelectEl && schedSelectEl.value === "scheduled") {
-        schedSelectEl.value = "now";
-        toggleScheduleCustomInputs();
-    }
-
-    if (!product || isNaN(price) || price <= 0) {
-        showToast("Preencha o produto e um preço válido.");
-        return;
-    }
-
-    const scheduleWindow = resolveOfferScheduleWindow(validity);
-    if (scheduleWindow.error) {
-        showToast(scheduleWindow.error);
         return;
     }
 
@@ -3710,46 +2965,84 @@ async function handlePublishOffer(event) {
         return;
     }
 
-    const oldPrice = oldPriceVal ? parseFloat(oldPriceVal) : null;
-    const shortName = product.split(" ").slice(0, 2).join(" ");
-    const createdAt = new Date().toISOString();
+    const nowDate = new Date();
+    const createdAt = nowDate.toISOString();
+    const oldPriceNormalized = !isNaN(oldPriceVal) && oldPriceVal > priceVal ? oldPriceVal : null;
 
-    const basePayload = {
-        store_id: store.id,
-        city_id: store.cityId || activeCityId || "centenario",
-        category,
-        product_name: product,
-        old_price: oldPrice,
-        price,
-        unit,
-        validity_label: validity,
-        is_featured: featured,
-        created_at: createdAt
-    };
+    const scheduleModeEl = document.getElementById("formScheduleMode");
+    const startsInputEl = document.getElementById("formStartsAt");
+    const endsInputEl = document.getElementById("formEndsAt");
+    const isScheduled = canStoreUseSchedule(targetStore) && scheduleModeEl && scheduleModeEl.value === "scheduled";
 
-    const fullPayload = {
-        ...basePayload,
-        starts_at: scheduleWindow.startsAtIso,
-        expires_at: scheduleWindow.expiresAtIso
-    };
+    let startsAtDate = nowDate;
+    let expiresAtDate = getDefaultEndDateFromValidity(nowDate, validity);
 
-    async function insertOfferWithSchemaFallback(payloadObj) {
-        let currentPayload = { ...payloadObj };
-        let res = await supabaseClient.from("offers").insert([currentPayload]).select().single();
-
-        for (let attempt = 0; attempt < 6 && res.error; attempt++) {
-            const msg = String(res.error.message || "");
-            const match = msg.match(/Could not find the '([^']+)' column of 'offers'/i);
-            if (!match || !match[1]) break;
-            const missingCol = match[1];
-            if (!(missingCol in currentPayload)) break;
-            delete currentPayload[missingCol];
-            res = await supabaseClient.from("offers").insert([currentPayload]).select().single();
+    if (isScheduled) {
+        const parsedStart = startsInputEl && startsInputEl.value ? new Date(startsInputEl.value) : null;
+        const parsedEnd = endsInputEl && endsInputEl.value ? new Date(endsInputEl.value) : null;
+        if (!parsedStart || isNaN(parsedStart.getTime())) {
+            showToast("Escolha a data e hora de início do agendamento.");
+            return;
         }
-        return res;
+        if (!parsedEnd || isNaN(parsedEnd.getTime())) {
+            showToast("Escolha a data e hora de término do agendamento.");
+            return;
+        }
+        if (parsedEnd.getTime() <= parsedStart.getTime()) {
+            showToast("O fim do agendamento deve ser maior que o início.");
+            return;
+        }
+        startsAtDate = parsedStart;
+        expiresAtDate = parsedEnd;
     }
 
-    let { data, error } = await insertOfferWithSchemaFallback(fullPayload);
+    const startsAt = startsAtDate.toISOString();
+    const expiresAt = expiresAtDate.toISOString();
+
+    let { data, error } = await supabaseClient
+        .from("offers")
+        .insert([
+            {
+                store_id: targetStore.id,
+                city_id: cityId,
+                category,
+                product_name: product,
+                old_price: oldPriceNormalized,
+                price: priceVal,
+                unit,
+                is_featured: featured,
+                starts_at: startsAt,
+                expires_at: expiresAt,
+                created_at: createdAt,
+                updated_at: null
+            }
+        ])
+        .select()
+        .single();
+
+    if (error && /starts_at/i.test(error.message || "")) {
+        const fallbackOfferRes = await supabaseClient
+            .from("offers")
+            .insert([
+                {
+                    store_id: targetStore.id,
+                    city_id: cityId,
+                    category,
+                    product_name: product,
+                    old_price: oldPriceNormalized,
+                    price: priceVal,
+                    unit,
+                    is_featured: featured,
+                    expires_at: expiresAt,
+                    created_at: createdAt,
+                    updated_at: null
+                }
+            ])
+            .select()
+            .single();
+        data = fallbackOfferRes.data;
+        error = fallbackOfferRes.error;
+    }
 
     if (error) {
         console.error("Supabase offers insert error:", error);
@@ -3757,99 +3050,112 @@ async function handlePublishOffer(event) {
         return;
     }
 
-    const createdOffer = {
+    const newOffer = {
         id: data.id,
         category: data.category || category,
         product: data.product_name || product,
-        shortName,
-        oldPrice: data.old_price !== null && data.old_price !== undefined ? Number(data.old_price) : oldPrice,
-        price: Number(data.price || price),
+        shortName: String(data.product_name || product).split(" ").slice(0, 2).join(" "),
+        oldPrice: data.old_price !== null && data.old_price !== undefined ? Number(data.old_price) : oldPriceNormalized,
+        price: Number(data.price ?? priceVal),
         unit: data.unit || unit,
-        validity: data.validity_label || validity,
-        featured: Boolean(data.is_featured !== undefined ? data.is_featured : featured),
+        validity,
+        featured: Boolean(data.is_featured ?? featured),
         createdAt: data.created_at || createdAt,
         updatedAt: data.updated_at || null,
-        startsAt: data.starts_at || scheduleWindow.startsAtIso,
-        expiresAt: data.expires_at || scheduleWindow.expiresAtIso
+        startsAt: data.starts_at || startsAt,
+        expiresAt: data.expires_at || expiresAt
     };
 
-    store.offers.unshift(createdOffer);
-    if (featured && allowHighlight) store.featured = true;
+    const visibleRightNow = isOfferVisibleNow(newOffer, Date.now());
+    targetStore.offers = targetStore.offers || [];
+    targetStore.offers.unshift(newOffer);
+    if (featured && hasPaidPlan(targetStore)) {
+        targetStore.featured = true;
+    }
+
     saveCacheToStorage();
 
-    if (store.cityId !== activeCityId) {
-        activeCityId = store.cityId;
-    }
-
-    document.getElementById("productSuggestionsDropdown").classList.add("hidden");
-    document.getElementById("offerForm").reset();
-    document.getElementById("identifiedStoreId").value = store.id;
-    const modeElReset = document.getElementById("formScheduleMode");
-    if (modeElReset) modeElReset.value = "now";
-    toggleScheduleCustomInputs();
-    setIdentifiedMerchantStore(store);
-
     closeMerchantModal();
-    updateAppUI();
-    if (map) {
-        map.flyTo([store.lat, store.lng], 16, { duration: 0.9 });
+    document.getElementById("offerForm").reset();
+    document.getElementById("formOldPrice").value = "";
+    if (document.getElementById("formStartsAt")) document.getElementById("formStartsAt").value = "";
+    if (document.getElementById("formEndsAt")) document.getElementById("formEndsAt").value = "";
+    toggleScheduleCustomInputs();
+    setIdentifiedMerchantStore(targetStore);
+
+    if (!visibleRightNow) {
+        updateAppUI();
+        showToast(`Oferta agendada para iniciar em ${formatDateTimePtBR(newOffer.startsAt)}!`);
+        return;
     }
-    setTimeout(() => openStoreBottomSheet(store.id), 450);
-    const willBeFuture = new Date(createdOffer.startsAt).getTime() > Date.now();
-    showToast(
-        willBeFuture
-            ? `Oferta agendada para ${formatDateTimePtBR(createdOffer.startsAt)}!`
-            : "Oferta publicada no mapa!"
-    );
+
+    if (typeof switchPrimaryTab === "function") {
+        switchPrimaryTab("map");
+    } else if (viewMode === "list") {
+        toggleViewMode();
+    }
+    activeCityId = cityId;
+    activeCategory = "todas";
+    searchQuery = "";
+    document.getElementById("searchInput").value = "";
+
+    populateCitySelects(cityId);
+    updateAppUI();
+
+    if (map) {
+        map.flyTo([targetStore.lat, targetStore.lng], 16, { duration: 1.0 });
+    }
+    setTimeout(() => {
+        openStoreBottomSheet(targetStore.id);
+        showToast(`Oferta publicada em ${formatDateTimePtBR(newOffer.createdAt)}!`);
+    }, 600);
 }
 
 function openAdminModal() {
     ensureDomSupportElements();
     document.getElementById("adminModal").classList.remove("hidden");
-    const recBox = document.getElementById("adminPinRecoveryBox");
-    if (recBox) recBox.classList.add("hidden");
-    if (adminAuthenticated) {
-        syncAdminView();
-    }
+    syncAdminView();
 }
 
 function closeAdminModal() {
     document.getElementById("adminModal").classList.add("hidden");
 }
 
-function verifyAdminPin() {
-    const input = document.getElementById("adminPinInput").value.trim();
-    const activePin = getActiveAdminPin();
-    if (input === activePin) {
-        adminAuthenticated = true;
-        document.getElementById("adminPinInput").value = "";
-        syncAdminView();
-        showToast("Painel de gestão liberado!");
-    } else {
-        showToast("PIN administrativo incorreto.");
-    }
-}
-
 function syncAdminView() {
     document.getElementById("adminLoginBox").classList.toggle("hidden", adminAuthenticated);
     document.getElementById("adminUnlockedBox").classList.toggle("hidden", !adminAuthenticated);
+    const maskedEl = document.getElementById("adminCurrentPinMasked");
+    if (maskedEl) {
+        const cur = getActiveAdminPin();
+        maskedEl.textContent = `${cur.slice(0, 2)}${"•".repeat(Math.max(2, cur.length - 2))}`;
+    }
     if (adminAuthenticated) {
-        const maskedEl = document.getElementById("adminCurrentPinMasked");
-        if (maskedEl) {
-            const cur = getActiveAdminPin();
-            maskedEl.textContent = `${cur.slice(0, 2)}${"•".repeat(Math.max(2, cur.length - 2))}`;
-        }
         renderAdminStoresList();
         loadAdminTelemetryStats();
     }
 }
 
+function unlockAdminPanel() {
+    const inputEl = document.getElementById("adminPinInput");
+    const pin = String(inputEl?.value || "").replace(/\D/g, "").trim();
+    const expectedPin = String(getActiveAdminPin() || "").replace(/\D/g, "").trim();
+    if (!pin || pin !== expectedPin) {
+        showToast("PIN administrativo incorreto.");
+        return;
+    }
+    adminAuthenticated = true;
+    if (inputEl) inputEl.value = "";
+    const recBox = document.getElementById("adminPinRecoveryBox");
+    if (recBox) recBox.classList.add("hidden");
+    syncAdminView();
+    showToast("Gestão liberada.");
+}
+
 function toggleAdminPinRecovery() {
     const box = document.getElementById("adminPinRecoveryBox");
     if (!box) return;
-    const willOpen = box.classList.contains("hidden");
-    box.classList.toggle("hidden", !willOpen);
-    if (willOpen) {
+    box.classList.toggle("hidden");
+    if (!box.classList.contains("hidden")) {
         prepareAdminPinWhatsappRecovery();
     }
 }
@@ -3859,7 +3165,11 @@ function prepareAdminPinWhatsappRecovery() {
     if (!link) return;
     const currentPin = getActiveAdminPin();
     const text = encodeURIComponent(
-        `🔐 *OnTáBaratto — Painel de Gestão*\n\nSeu PIN Administrativo atual é: *${currentPin}*\n\nGuarde este código em local seguro.`
+        `🔐 *OnTáBaratto — Painel de Gestão*
+
+Seu PIN Administrativo atual é: *${currentPin}*
+
+Guarde este código em local seguro.`
     );
     link.href = `https://wa.me/${SUPPORT_WHATSAPP}?text=${text}`;
 }
@@ -3891,13 +3201,13 @@ function resetAdminPinWithPhone() {
     if (newPinInput) newPinInput.value = "";
     const recBox = document.getElementById("adminPinRecoveryBox");
     if (recBox) recBox.classList.add("hidden");
-    const pinInput = document.getElementById("adminPinInput");
-    if (pinInput) pinInput.value = newPin;
-    verifyAdminPin();
+    adminAuthenticated = true;
+    syncAdminView();
     showToast(`PIN atualizado para ${newPin} e painel liberado!`);
 }
 
 function saveCustomAdminPinFromPanel() {
+    if (!adminAuthenticated) return;
     const input = document.getElementById("adminChangePinInput");
     const newPin = String(input?.value || "").replace(/\D/g, "");
     if (!/^\d{4,8}$/.test(newPin)) {
@@ -3906,333 +3216,211 @@ function saveCustomAdminPinFromPanel() {
     }
     setActiveAdminPin(newPin);
     if (input) input.value = "";
-    const maskedEl = document.getElementById("adminCurrentPinMasked");
-    if (maskedEl) {
-        maskedEl.textContent = `${newPin.slice(0, 2)}${"•".repeat(Math.max(2, newPin.length - 2))}`;
-    }
+    syncAdminView();
     showToast("PIN Administrativo atualizado com sucesso!");
 }
 
 function renderAdminStoresList() {
     ensureDomSupportElements();
-    const container = document.getElementById("adminStoresList");
+
+    const pendingStores = storesData.filter((st) => isActivationPending(st));
     const pendingBox = document.getElementById("adminPendingActivationBox");
     const pendingList = document.getElementById("adminPendingActivationList");
     const pendingBadge = document.getElementById("adminPendingCountBadge");
 
-    const pendingStores = storesData.filter((s) => isActivationPending(s));
+    const legacyMasterSection = document.getElementById("adminPendingMasterSection");
+    if (legacyMasterSection) legacyMasterSection.classList.add("hidden");
+
     if (pendingBox && pendingList && pendingBadge) {
         pendingBadge.textContent = String(pendingStores.length);
-        if (pendingStores.length === 0) {
-            pendingBox.classList.add("hidden");
-            pendingList.innerHTML = "";
-        } else {
-            pendingBox.classList.remove("hidden");
-            pendingList.innerHTML = pendingStores
-                .map((st) => {
-                    const targetPlanId = normalizePlanId(st.requestedPlan || "master_2");
-                    const reqCfg = getPlanConfig(targetPlanId);
-                    const waHref = buildAdminStoreWhatsappUrl(st);
-                    return `
-                        <div class="rounded-xl bg-white border border-amber-200 p-2.5 flex items-center justify-between gap-2">
-                            <div class="min-w-0">
-                                <div class="text-xs font-extrabold text-gray-900 truncate">${st.name}</div>
-                                <div class="text-[11px] text-amber-900 font-semibold truncate">
-                                    Solicitou: ${reqCfg.shortLabel} • PIN: <strong>${st.storePin || "—"}</strong>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <a href="${waHref}" target="_blank" rel="noopener noreferrer"
-                                   class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 transition"
-                                   title="Chamar lojista no WhatsApp">
-                                    <i class="fa-brands fa-whatsapp"></i>
-                                </a>
-                                <button type="button" onclick="approveStorePlanActivation('${st.id}', '${targetPlanId}')"
-                                        class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold transition">
-                                    Ativar
-                                </button>
-                            </div>
+        pendingBox.classList.toggle("hidden", pendingStores.length === 0);
+
+        pendingList.innerHTML = pendingStores
+            .map((st) => {
+                const reqCfg = getPlanConfig(st.requestedPlan || st.plan);
+                const maskedDoc = maskDocumentForDisplay(st.document);
+                const metaParts = [];
+                if (st.storePin) metaParts.push(`PIN: ${st.storePin}`);
+                if (maskedDoc) metaParts.push(`Doc: ${maskedDoc}`);
+
+                return `
+                    <div class="rounded-xl bg-white border border-amber-200 p-2.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-extrabold text-xs text-gray-900 truncate">${st.name}</div>
+                            <div class="text-[11px] font-bold text-amber-800 truncate">Plano ${reqCfg.shortLabel}</div>
+                            ${metaParts.length ? `<div class="text-[10px] text-gray-500 truncate">${metaParts.join(" • ")}</div>` : ""}
                         </div>
-                    `;
-                })
-                .join("");
-        }
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <a href="${buildAdminStoreWhatsappUrl(st)}" target="_blank" rel="noopener noreferrer"
+                               class="w-8 h-8 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 flex items-center justify-center transition"
+                               title="Chamar loja no WhatsApp">
+                                <i class="fa-brands fa-whatsapp text-sm"></i>
+                            </a>
+                            <button type="button" onclick="activatePendingStorePlan('${st.id}')"
+                                    class="px-2.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-sm transition">
+                                Ativar Agora
+                            </button>
+                        </div>
+                    </div>
+                `;
+            })
+            .join("");
     }
 
-    if (!storesData.length) {
-        container.innerHTML = `<p class="text-xs text-gray-500 py-3">Nenhuma loja cadastrada ainda.</p>`;
-        return;
-    }
-
-    container.innerHTML = storesData
+    const box = document.getElementById("adminStoresList");
+    box.innerHTML = storesData
         .map((st) => {
-            const effPlan = getEffectivePlanForStore(st);
             const pending = isActivationPending(st);
+            const effPlan = getEffectivePlanForStore(st);
+            const cfg = getPlanConfig(effPlan);
             const reqCfg = getPlanConfig(st.requestedPlan || st.plan);
-            const waHref = buildAdminStoreWhatsappUrl(st);
-            const cycle = getPaidCycleInfo(st);
-            const cycleBadge = cycle.isPaidPlan
-                ? cycle.isExpired
-                    ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-red-100 text-red-700">Vencido (${cycle.elapsedDays}d)</span>`
-                    : cycle.isNearExpiry
-                    ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Vence em ${cycle.remainingDays}d</span>`
-                    : `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">Ciclo: ${cycle.remainingDays}d</span>`
-                : "";
-            const renewBtn = cycle.isPaidPlan
-                ? `<button type="button" onclick="renewStorePlanCycle('${st.id}')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-bold text-emerald-800" title="Renovar ciclo de 30 dias a partir de hoje">Renovar 30d</button>`
-                : "";
+            const remDays = getTrialRemainingDays(st);
+
+            const statusLabel = pending
+                ? `⏳ Aguardando ativação (Plano ${reqCfg.shortLabel})`
+                : effPlan === "free"
+                ? remDays > 0
+                    ? `Free (${remDays}d restantes)`
+                    : "Free expirado (90d)"
+                : `${cfg.shortLabel} (${(st.offers || []).length}/${cfg.maxActiveOffers} ofertas)`;
+
+            const maskedDoc = maskDocumentForDisplay(st.document);
+            const pinLabel = st.storePin ? ` • PIN: ${st.storePin}` : "";
+            const selectedOptionValue = pending ? reqCfg.id : effPlan;
 
             return `
-                <div class="py-2.5 flex items-center justify-between gap-2">
+                <div class="py-2 flex items-center justify-between gap-2 text-xs">
                     <div class="min-w-0">
-                        <div class="font-bold text-gray-900 text-xs sm:text-sm truncate">${st.name}</div>
-                        <div class="text-[11px] text-gray-500 flex items-center gap-1.5 flex-wrap mt-0.5">
-                            <span>${(st.offers || []).length} oferta(s)</span>
-                            <span>•</span>
-                            <span class="font-bold text-gray-700">PIN: ${st.storePin || "—"}</span>
-                            ${cycleBadge}
-                            ${
-                                pending
-                                    ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Pendente: ${reqCfg.shortLabel}</span>`
-                                    : ""
-                            }
-                        </div>
+                        <div class="font-bold text-gray-900 truncate">${st.name}</div>
+                        <div class="text-[11px] ${pending ? "text-amber-800 font-semibold" : "text-gray-500"} truncate">${statusLabel}${maskedDoc ? ` • Doc: ${maskedDoc}` : ""}${pinLabel}</div>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
-                        <a href="${waHref}" target="_blank" rel="noopener noreferrer"
-                           class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center transition"
-                           title="WhatsApp da loja">
-                            <i class="fa-brands fa-whatsapp"></i>
-                        </a>
-                        <select onchange="adminChangeStorePlan('${st.id}', this.value)" class="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-semibold">
-                            <option value="free" ${effPlan === "free" && !pending ? "selected" : ""}>Free (90d)</option>
-                            <option value="basico" ${effPlan === "basico" ? "selected" : ""}>Básico (05 • R$ 39,90)</option>
-                            <option value="master_2" ${effPlan === "master_2" ? "selected" : ""}>Master 2 (10 • R$ 59,90)</option>
-                            <option value="master_1" ${effPlan === "master_1" ? "selected" : ""}>Master 1 (15 • R$ 89,90)</option>
-                        </select>
-                        ${renewBtn}
-                        <button type="button" onclick="adminDeleteStore('${st.id}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold" title="Excluir loja">
-                            <i class="fa-solid fa-trash"></i>
-                        </button>
-                    </div>
+                    <select onchange="changeStorePlan('${st.id}', this.value)" class="shrink-0 rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-bold max-w-[175px]">
+                        <option value="free" ${selectedOptionValue === "free" ? "selected" : ""}>Free (90d)</option>
+                        <option value="master_1" ${selectedOptionValue === "master_1" ? "selected" : ""}>Master 1 (15 ofertas • R$ 89,90)</option>
+                        <option value="master_2" ${selectedOptionValue === "master_2" ? "selected" : ""}>Master 2 (10 ofertas • R$ 59,90)</option>
+                        <option value="basico" ${selectedOptionValue === "basico" ? "selected" : ""}>Básico (05 ofertas • R$ 39,90)</option>
+                    </select>
                 </div>
             `;
         })
         .join("");
 }
 
-async function approveStorePlanActivation(storeId, targetPlan) {
-    const plan = normalizePlanId(targetPlan || "master_2");
-    await adminChangeStorePlan(storeId, plan);
+async function activatePendingStorePlan(storeId) {
+    const st = storesData.find((s) => String(s.id) === String(storeId));
+    if (!st) return;
+    const targetPlan = normalizePlanId(st.requestedPlan || st.plan);
+    await changeStorePlan(storeId, targetPlan === "free" ? "basico" : targetPlan);
 }
 
-async function renewStorePlanCycle(storeId) {
-    const store = storesData.find((s) => String(s.id) === String(storeId));
-    if (!store) return;
+async function changeStorePlan(storeId, newPlanRaw) {
+    const st = storesData.find((s) => String(s.id) === String(storeId));
+    if (!st) return;
 
-    const effPlan = getEffectivePlanForStore(store);
-    const cfg = getPlanConfig(effPlan);
-    if (!cfg.isPaid) {
-        showToast("Esta loja não está em plano mensal ativo.");
-        return;
-    }
+    const newPlan = normalizePlanId(newPlanRaw);
+    const cfg = getPlanConfig(newPlan);
+    const isPaidSelection = cfg.isPaid;
+    const nextCreatedAt =
+        !isPaidSelection && getTrialRemainingDays(st) <= 0 ? new Date().toISOString() : st.createdAt;
 
-    const nowIso = new Date().toISOString();
     if (supabaseClient) {
         let { error } = await supabaseClient
             .from("stores")
-            .update({ plan_started_at: nowIso })
-            .eq("id", store.id);
-        if (error && /plan_started_at/i.test(error.message || "")) {
-            const fallback = await supabaseClient
+            .update({
+                plan: newPlan,
+                requested_plan: newPlan,
+                pending_activation: false,
+                created_at: nextCreatedAt
+            })
+            .eq("id", st.id);
+
+        if (error && /requested_plan|pending_activation/i.test(error.message || "")) {
+            const fallbackRes = await supabaseClient
                 .from("stores")
-                .update({ created_at: nowIso })
-                .eq("id", store.id);
-            error = fallback.error;
+                .update({
+                    plan: newPlan,
+                    created_at: nextCreatedAt
+                })
+                .eq("id", st.id);
+            error = fallbackRes.error;
         }
+
         if (error) {
-            showToast(`Erro ao renovar ciclo: ${error.message}`);
+            console.error("Supabase plan update error:", error);
+            showToast(`Erro ao atualizar plano: ${error.message}`);
             return;
         }
     }
 
-    store.planStartedAt = nowIso;
-    saveCacheToStorage();
-    renderAdminStoresList();
-    updateAppUI();
-    if (String(identifiedMerchantStoreId) === String(store.id)) {
-        setIdentifiedMerchantStore(store);
-    }
-    showToast(`Ciclo de 30 dias renovado para ${store.name}!`);
-}
-
-async function adminChangeStorePlan(storeId, newPlan) {
-    const store = storesData.find((s) => String(s.id) === String(storeId));
-    if (!store) return;
-
-    const normalized = normalizePlanId(newPlan);
-    const cfg = getPlanConfig(normalized);
-    const nowIso = new Date().toISOString();
-    const isPaid = cfg.isPaid;
-
-    if (!supabaseClient) {
-        showToast("Sem conexão com o Supabase para alterar o plano.");
-        return;
-    }
-
-    const fullUpdate = {
-        plan: normalized,
-        requested_plan: normalized,
-        pending_activation: false,
-        plan_started_at: isPaid ? nowIso : store.planStartedAt || store.createdAt || nowIso
-    };
-
-    let { error } = await supabaseClient.from("stores").update(fullUpdate).eq("id", store.id);
-    if (error && /requested_plan|pending_activation|plan_started_at/i.test(error.message || "")) {
-        const fallback = await supabaseClient.from("stores").update({ plan: normalized }).eq("id", store.id);
-        error = fallback.error;
-    }
-
-    if (error) {
-        console.error("Supabase plan update error:", error);
-        showToast(`Erro ao atualizar plano: ${error.message}`);
-        return;
-    }
-
-    store.plan = normalized;
-    store.requestedPlan = normalized;
-    store.pendingActivation = false;
-    if (isPaid) {
-        store.planStartedAt = nowIso;
-    }
-    store.featured = cfg.canHighlight;
+    st.plan = newPlan;
+    st.requestedPlan = newPlan;
+    st.pendingActivation = false;
+    st.featured = cfg.isPaid;
+    st.createdAt = nextCreatedAt;
     saveCacheToStorage();
 
+    if (String(identifiedMerchantStoreId) === String(st.id)) {
+        setIdentifiedMerchantStore(st);
+    } else {
+        updateStoreLimitBanner();
+    }
     renderAdminStoresList();
     updateAppUI();
-    if (String(identifiedMerchantStoreId) === String(store.id)) {
-        setIdentifiedMerchantStore(store);
-    }
-    showToast(`Plano de ${store.name} atualizado para ${cfg.shortLabel}!`);
-}
-
-async function adminDeleteStore(storeId) {
-    const store = storesData.find((s) => String(s.id) === String(storeId));
-    if (!store) return;
-    if (!confirm(`Excluir a loja "${store.name}" e todas as ofertas dela?`)) return;
-
-    if (!supabaseClient) {
-        showToast("Sem conexão com o Supabase para excluir a loja.");
-        return;
-    }
-
-    await supabaseClient.from("offers").delete().eq("store_id", store.id);
-    const { error } = await supabaseClient.from("stores").delete().eq("id", store.id);
-    if (error) {
-        console.error("Supabase store delete error:", error);
-        showToast(`Erro ao excluir loja: ${error.message}`);
-        return;
-    }
-
-    storesData = storesData.filter((s) => String(s.id) !== String(storeId));
-    unlockedStoreIds.delete(String(storeId));
-    if (String(identifiedMerchantStoreId) === String(storeId)) {
-        clearIdentifiedMerchant();
-    }
-    saveCacheToStorage();
-
-    closeBottomSheet();
-    renderAdminStoresList();
-    updateAppUI();
-    showToast("Loja removida!");
+    showToast(`Plano ativado: ${cfg.shortLabel}.`);
 }
 
 async function handleAddCity(event) {
     event.preventDefault();
+    if (!adminAuthenticated) return;
     const name = document.getElementById("newCityName").value.trim();
     const lat = parseFloat(document.getElementById("newCityLat").value);
     const lng = parseFloat(document.getElementById("newCityLng").value);
+    if (!name || isNaN(lat) || isNaN(lng)) return;
 
-    if (!name || isNaN(lat) || isNaN(lng)) {
-        showToast("Preencha nome, latitude e longitude válidos.");
-        return;
+    const slug =
+        name
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^a-z0-9]+/g, "_") +
+        "_" +
+        Date.now().toString().slice(-3);
+
+    const newCity = { id: slug, name, lat, lng, zoom: 15 };
+
+    if (supabaseClient) {
+        try {
+            const { error } = await supabaseClient.from("cities").insert([
+                {
+                    id: slug,
+                    name,
+                    lat,
+                    lng,
+                    zoom: 15,
+                    sort_order: citiesData.length + 1
+                }
+            ]);
+            if (error) console.warn("Supabase cities insert:", error.message);
+        } catch (_) {}
     }
 
-    const id = name
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]+/g, "_")
-        .replace(/^_|_$/g, "");
-
-    if (!id || citiesData.some((c) => c.id === id)) {
-        showToast("Cidade já existe ou nome inválido.");
-        return;
-    }
-
-    if (!supabaseClient) {
-        showToast("Sem conexão com o Supabase para adicionar cidade.");
-        return;
-    }
-
-    const { error } = await supabaseClient.from("cities").insert([
-        {
-            id,
-            name,
-            lat,
-            lng,
-            zoom: 15,
-            sort_order: citiesData.length + 1
-        }
-    ]);
-
-    if (error) {
-        console.error("Supabase cities insert error:", error);
-        showToast(`Erro ao salvar cidade: ${error.message}`);
-        return;
-    }
-
-    citiesData.push({ id, name, lat, lng, zoom: 15 });
+    citiesData.push(newCity);
     saveCacheToStorage();
-
     document.getElementById("newCityName").value = "";
     document.getElementById("newCityLat").value = "";
     document.getElementById("newCityLng").value = "";
-
-    populateCitySelects(id);
-    selectCity(id);
-    showToast(`Cidade ${name} adicionada!`);
+    populateCitySelects(slug);
+    closeAdminModal();
+    selectCity(slug);
+    showToast(`Cidade ${name} adicionada.`);
 }
 
-function showToast(message) {
+function showToast(msg) {
     const toast = document.getElementById("toastNotification");
-    document.getElementById("toastMessage").textContent = message;
+    document.getElementById("toastMessage").textContent = msg;
     toast.classList.remove("opacity-0");
-    clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => {
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => {
         toast.classList.add("opacity-0");
-    }, 3000);
+    }, 3400);
 }
-
-
-function selectPlanAndGoToRegister(planId) {
-    if (typeof switchMerchantTab === "function") {
-        switchMerchantTab("store");
-    } else if (typeof openMerchantModal === "function") {
-        openMerchantModal("store");
-    }
-
-    setTimeout(() => {
-        const selectEl = document.getElementById("newStorePlan");
-        if (selectEl) {
-            selectEl.value = planId;
-            selectEl.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-        if (typeof updateSelectedPlanDescription === "function") {
-            updateSelectedPlanDescription();
-        }
-        const nameInput = document.getElementById("newStoreName");
-        if (nameInput) nameInput.focus();
-    }, 100);
-}
-window.selectPlanAndGoToRegister = selectPlanAndGoToRegister;
